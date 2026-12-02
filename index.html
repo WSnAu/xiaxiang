@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="下乡记录">
+<title>下乡记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px -apple-system,sans-serif;background:#f4f5f7;color:#222;padding-bottom:90px}
+header,.bar{display:flex;gap:8px;align-items:center;padding:12px 16px}
+header{justify-content:space-between;background:#1f6feb;color:#fff;padding-top:max(12px,env(safe-area-inset-top))}h1{font-size:19px;margin:0}
+button{font:inherit;border:0;border-radius:8px;padding:9px 14px;background:#e3e6ea;color:#222}.p{background:#1f6feb;color:#fff}
+input,select,textarea{font:inherit;width:100%;padding:9px;border:1px solid #ccd;border-radius:8px;background:#fff}
+.bar input{flex:1}.c{background:#fff;margin:8px 16px;padding:12px;border-radius:12px;line-height:1.5}
+.c small,#sum,.e{color:#667}#sum{padding:0 16px}.e{text-align:center;padding:40px}
+.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;font-size:30px;padding:0;background:#1f6feb;color:#fff;box-shadow:0 3px 10px #0004}
+.ov{position:fixed;inset:0;background:#0006;display:flex;align-items:flex-end}.ov[hidden]{display:none}
+.sh{background:#fff;width:100%;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+label{display:block;margin:10px 0 4px;font-size:14px;color:#556}.r{display:flex;gap:8px;margin-top:16px}.r button{flex:1}
+</style></head><body>
+<header><h1>下乡记录</h1><button id="bs">设置</button></header>
+<div class="bar"><input type="month" id="mon"><button id="bx" class="p">导出Excel</button></div>
+<div id="sum"></div><div id="list"></div>
+<button id="add" class="fab">＋</button>
+
+<div id="ov" class="ov" hidden><div class="sh">
+<label>开始时间</label><input type="datetime-local" id="s">
+<label>结束时间</label><input type="datetime-local" id="e">
+<label>具体事由</label><textarea id="rs" rows="3"></textarea>
+<label>交通方式</label><select id="md"><option>公车<option>私车<option>公共交通</select>
+<div id="gp"><label>车牌号</label><input id="pl" list="pls"><datalist id="pls"></datalist></div>
+<div id="gv"><label>是否车辆提供者</label><select id="pv"><option>否<option>是</select>
+<label>随行人员（车辆提供者填写）</label><input id="cp"></div>
+<label>交通补贴（元）</label><input type="number" inputmode="decimal" id="tf">
+<label>伙食补贴（元）</label><input type="number" inputmode="decimal" id="ml">
+<label>天数</label><input type="number" inputmode="decimal" step="0.5" id="dy">
+<label>备注</label><textarea id="nt" rows="2"></textarea>
+<div class="r"><button id="del">删除</button><button id="cx">取消</button><button id="ok" class="p">保存</button></div>
+</div></div>
+
+<div id="ov2" class="ov" hidden><div class="sh">
+<label>姓名</label><input id="nm">
+<label>单位名称（用于表格标题）</label><input id="og">
+<div class="r"><button id="bk">备份数据</button><button id="rt">恢复备份</button></div>
+<input type="file" id="fi" accept=".json" hidden>
+<div class="r"><button id="cx2">取消</button><button id="ok2" class="p">保存</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+let recs=ld('recs',[]),cfg=ld('cfg',{name:'',org:'土地综合整治公司'}),cur=null;
+const save=()=>{localStorage.setItem('recs',JSON.stringify(recs));localStorage.setItem('cfg',JSON.stringify(cfg))};
+const esc=s=>String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const cn=s=>{const d=new Date(s);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日${d.getHours()}时${pad(d.getMinutes())}分`};
+const sub=r=>(+r.tf||0)+(+r.ml||0);
+const inMonth=()=>recs.filter(r=>r.s.slice(0,7)===$('#mon').value).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
+const F=['s','e','rs','md','pl','pv','cp','tf','ml','dy','nt'];
+
+function render(){
+  const rs=inMonth();
+  $('#sum').textContent=`共 ${rs.length} 次，补贴合计 ${rs.reduce((a,r)=>a+sub(r),0)} 元，共 ${rs.reduce((a,r)=>a+(+r.dy||0),0)} 天`;
+  $('#list').innerHTML=rs.map(r=>`<div class="c" data-id="${r.id}"><b>${+r.s.slice(5,7)}月${+r.s.slice(8,10)}日 ${r.s.slice(11)}–${r.e.slice(11)}</b> · ${r.md}${r.pl?' '+esc(r.pl):''}<div>${esc(r.rs)}</div><small>补贴 ${sub(r)} 元 · ${r.dy||0} 天${r.nt?' · '+esc(r.nt):''}</small></div>`).join('')||'<p class="e">本月暂无记录，点右下角＋新增</p>';
+}
+function togg(){const m=$('#md').value;$('#gp').hidden=m=='公共交通';$('#gv').hidden=m!='私车'}
+function edit(r){
+  cur=r||null;const l=recs[recs.length-1]||{};
+  const d=r||{s:today()+'T08:30',e:today()+'T17:30',md:l.md||'公车',pl:l.pl||'',pv:'否'};
+  F.forEach(k=>$('#'+k).value=d[k]??'');
+  $('#del').hidden=!r;togg();
+  $('#pls').innerHTML=[...new Set(recs.map(x=>x.pl).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+  $('#ov').hidden=false;
+}
+function cfgOpen(){$('#nm').value=cfg.name;$('#og').value=cfg.org;$('#ov2').hidden=false}
+async function out(f){
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name=='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
+}
+async function exp(){
+  if(!window.ExcelJS)return alert('Excel 组件未加载，请联网后重试');
+  if(!cfg.name)return alert('请先在“设置”里填写姓名');
+  const rs=inMonth();if(!rs.length)return alert('该月份没有记录');
+  const mm=+$('#mon').value.slice(5),n=rs.length,t=3+n;
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Sheet1');
+  ws.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'2:2'};
+  [6.1,9.3,35.4,29,11.3,14.4,13,26.1,11.4,11.3,10.9,18.9,19].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  const T='Times New Roman',S='宋体',FS='仿宋';
+  const put=(a,v,f,sz=14)=>{const c=ws.getCell(a);c.value=v;c.font={name:f,size:sz}};
+  ws.mergeCells('A1:M1');put('A1',`${cfg.org}${mm}月份下乡汇总表`,S,24);ws.getRow(1).height=40;
+  ['序号','姓名','下乡起止时间','具体事由','交通方式\n（公共交通、私车、公车）','车牌号\n（私车、公车填写）','是否\n车辆提供者','随行人员\n（车辆提供者填写）','交通补贴\n/元','伙食补贴\n/元','补贴小计\n/元','天数','备注']
+    .forEach((h,i)=>put(String.fromCharCode(65+i)+'2',h,T));
+  ws.getRow(2).height=75;
+  const dy={'私车':0,'公车':0,'公共交通':0};
+  rs.forEach((r,i)=>{const k=3+i,pub=r.md=='公共交通';
+    if(!i){put('A'+k,1,T);put('B'+k,cfg.name,FS)}
+    put('C'+k,`${cn(r.s)}至\n${cn(r.e)}`,T);put('D'+k,r.rs,FS);put('E'+k,r.md,FS);
+    put('F'+k,pub?'':r.pl,S);put('G'+k,pub?'':r.md=='公车'?'否':r.pv,S);put('H'+k,r.cp,FS);
+    put('I'+k,+r.tf||0,T);put('J'+k,+r.ml||0,T);
+    put('K'+k,{formula:`SUM(I${k}:J${k})`,result:sub(r)},T);
+    put('L'+k,+r.dy||0,T);put('M'+k,r.nt,S);
+    dy[r.md]+=(+r.dy||0);
+    ws.getRow(k).height=Math.max(2,Math.ceil(r.rs.length/14),Math.ceil((r.nt||'').length/9))*18.75;
+  });
+  if(n>1)ws.mergeCells(`B3:B${2+n}`);
+  ws.mergeCells(`C${t}:H${t}`);put('C'+t,'小计',T);
+  const sm={I:rs.reduce((a,r)=>a+(+r.tf||0),0),J:rs.reduce((a,r)=>a+(+r.ml||0),0),K:rs.reduce((a,r)=>a+sub(r),0)};
+  ['I','J','K'].forEach(c=>put(c+t,{formula:`SUM(${c}3:${c}${t-1})`,result:sm[c]},T));
+  put('L'+t,`私车：${dy['私车']}天，\n公车：${dy['公车']}天，\n公共交通：${dy['公共交通']}天。`,FS);ws.getRow(t).height=78;
+  ws.mergeCells(`A${t+1}:M${t+7}`);
+  put('A'+(t+1),'汇总人签字：'+' '.repeat(46)+'公司分管领导签字：'+' '.repeat(39)+'单位负责人签字：',T);
+  for(let i=1;i<=7;i++)ws.getRow(t+i).height=15;
+  ws.mergeCells(`A${t+8}:M${t+8}`);
+  put('A'+(t+8),'备注：使用或乘坐公车不享受交通补贴，使用或乘坐私车交通补贴统一补贴给车辆提供者。',FS,16);ws.getRow(t+8).height=20.25;
+  const bd={style:'thin'};
+  for(let r=1;r<=t+8;r++)for(let c=1;c<=13;c++){const x=ws.getCell(r,c);
+    x.alignment={horizontal:'center',vertical:'middle',wrapText:true};
+    if(r>=2&&r<=t+7)x.border={top:bd,left:bd,bottom:bd,right:bd};}
+  const buf=await wb.xlsx.writeBuffer();
+  out(new File([buf],`${cfg.name}${mm}月份下乡汇总表.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+
+$('#mon').value=today().slice(0,7);$('#mon').onchange=render;$('#md').onchange=togg;
+$('#add').onclick=()=>edit();$('#bx').onclick=exp;$('#bs').onclick=cfgOpen;
+$('#list').onclick=e=>{const c=e.target.closest('.c');if(c)edit(recs.find(r=>r.id==c.dataset.id))};
+$('#cx').onclick=()=>$('#ov').hidden=true;$('#cx2').onclick=()=>$('#ov2').hidden=true;
+$('#ok').onclick=()=>{
+  const o={};F.forEach(k=>o[k]=$('#'+k).value.trim());
+  if(!o.s||!o.e||!o.rs)return alert('请填写起止时间和具体事由');
+  if(o.e<=o.s)return alert('结束时间须晚于开始时间');
+  if(o.md=='公共交通')o.pl='';
+  if(o.md!='私车'){o.pv='否';o.cp=''}
+  if(cur)Object.assign(cur,o);else recs.push({id:Date.now(),...o});
+  save();$('#ov').hidden=true;render();
+};
+$('#del').onclick=()=>{if(cur&&confirm('确定删除这条记录？')){recs=recs.filter(r=>r!==cur);save();$('#ov').hidden=true;render()}};
+$('#ok2').onclick=()=>{cfg.name=$('#nm').value.trim();cfg.org=$('#og').value.trim()||'土地综合整治公司';save();$('#ov2').hidden=true;render()};
+$('#bk').onclick=()=>out(new File([JSON.stringify({recs,cfg})],`下乡记录备份-${today()}.json`,{type:'application/json'}));
+$('#rt').onclick=()=>$('#fi').click();
+$('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.recs))throw 0;
+    if(confirm('恢复备份会覆盖当前所有记录，确定吗？')){recs=d.recs;cfg=d.cfg||cfg;save();$('#ov2').hidden=true;render()}
+  }catch(x){alert('备份文件无法识别')}e.target.value=''};
+render();if(!cfg.name)cfgOpen();
+</script></body></html>
