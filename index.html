@@ -188,9 +188,10 @@ async function pick(f,cam){if(!f)return;const d=cam?new Date():new Date(f.lastMo
   pv({id:Date.now(),rid:curId,type:$('#ty').value,blob:await shrink(f),time:`${today(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`,addr:'',lat:null,lng:null});if(cam)fill()}
 async function zipOut(){if(!window.JSZip)return alert('组件未加载，请联网后重试');
   const rs=inMonth(),all=await phAll(),z=new JSZip(),days={};let n=0;
-  rs.forEach(r=>all.filter(p=>p.rid==r.id).forEach(p=>(days[r.s.slice(0,10)]??=[]).push(p)));
+  rs.forEach(r=>all.filter(p=>p.rid==r.id).forEach(p=>(days[r.s.slice(0,10)]??=[]).push({...p,per:+r.s.slice(11,13)<12?'上午':'下午'})));
   for(const d in days){const g={};days[d].sort((u,v)=>u.time<v.time?-1:1).forEach(p=>(g[p.type]??=[]).push(p));
-    for(const k in g)for(const[i,p]of g[k].entries()){z.folder(d).file(`${k}${g[k].length>1?i+1:''}.jpg`,await wm(p));n++}}
+    for(const k in g){const a=g[k],u=k!='加油'&&a.length>1&&new Set(a.map(p=>p.per)).size==a.length;
+      for(const[i,p]of a.entries()){z.folder(d).file(`${u?p.per+k:k+(a.length>1?i+1:'')}.jpg`,await wm(p));n++}}}
   if(!n)return alert('该月份没有照片');
   out(new File([await z.generateAsync({type:'blob'})],`${cfg.name}${+$('#mon').value.slice(5)}月份下乡照片.zip`,{type:'application/zip'}))}
 $('#cam').onclick=()=>$('#fc').click();$('#alb').onclick=()=>$('#fa').click();
