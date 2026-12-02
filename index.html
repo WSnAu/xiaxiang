@@ -44,7 +44,8 @@ button.row{border:0;border-top:.5px solid var(--sep);background:none;justify-con
 @keyframes up{from{transform:translateY(100%)}}@keyframes fd{from{opacity:0}}
 .pgx{width:794px;min-height:1123px;padding:94px;background:#fff;color:#000;box-shadow:0 1px 6px #0003;margin:0 auto 12px;font-family:"Songti SC",SimSun,serif}
 .st{border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;font:18px "Songti SC",SimSun,serif}.st td{border:1px solid #000;padding:4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-all}
-</style></head><body>
+.row input.sw{-webkit-appearance:none;appearance:none;flex:none;margin-left:auto!important;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;margin:0;padding:0;transition:.2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:.2s}.row input.sw:checked{background:#34c759}.sw:checked::after{transform:translateX(20px)}</style></head><body>
 <nav class="nav"><button class="tbb" id="bs">设置</button><button class="tbb b" id="add">＋ 新增</button></nav>
 <main class="wrap">
 <h1 class="lt">下乡记录</h1>
@@ -104,8 +105,9 @@ button.row{border:0;border-top:.5px solid var(--sep);background:none;justify-con
 <div class="sh-h"><button class="tbb" id="pc">取消</button><b>照片</b><button class="tbb b" id="po">保存</button></div>
 <div class="sc">
 <img id="pi" style="width:100%;max-height:45vh;object-fit:contain;border-radius:12px;margin-top:12px;background:#000">
-<div class="grp" style="margin-top:12px"><div class="row"><label>时间</label><input type="datetime-local" id="pt"></div><div class="row ta"><textarea id="pa" rows="2" placeholder="地址"></textarea></div></div>
-<div class="grp" style="margin-top:12px"><button id="pg" class="row">获取地址（无坐标时用当前位置）</button></div>
+<div class="grp" id="gw" style="margin-top:12px"><div class="row"><label>添加水印</label><input type="checkbox" class="sw" id="wsw"></div></div>
+<div id="wmf"><div class="grp" style="margin-top:12px"><div class="row"><label>时间</label><input type="datetime-local" id="pt"></div><div class="row ta"><textarea id="pa" rows="2" placeholder="地址"></textarea></div></div>
+<div class="grp" style="margin-top:12px"><button id="pg" class="row">获取地址（无坐标时用当前位置）</button></div></div>
 <div class="grp" style="margin-top:12px"><button id="pd" class="row rd">删除照片</button></div>
 </div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -213,7 +215,7 @@ const loadImg=b=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{URL.rev
 const jpg=(c,q)=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
 async function shrink(f){const i=await loadImg(f),k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');
   c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return jpg(c,.85)}
-async function wm(p){const i=await loadImg(p.blob),c=document.createElement('canvas');c.width=i.width;c.height=i.height;
+async function wm(p){if(p.nowm)return p.blob;const i=await loadImg(p.blob),c=document.createElement('canvas');c.width=i.width;c.height=i.height;
   const x=c.getContext('2d');x.drawImage(i,0,0);
   const fs=Math.max(16,Math.round(Math.min(c.width,c.height)/40)),lh=fs*1.5,pd=fs*.75,mg=fs*.9,lw=4*fs,vx=lw+fs*.7;
   x.font=`500 ${fs}px -apple-system,"PingFang SC",sans-serif`;x.textBaseline='middle';
@@ -240,25 +242,25 @@ async function rev(lat,lng){try{
   return(j.display_name||'').split(/,\s*/).filter(s=>!/^\d+$/.test(s)&&s!='中国').reverse().join('')}catch(e){return''}}
 async function thumbs(){const a=(await phAll()).filter(p=>p.rid==curId).sort((u,v)=>u.time<v.time?-1:1),h=$('#th');h.innerHTML='';
   for(const p of a){const d=document.createElement('div'),i=new Image();d.className='tb';i.src=URL.createObjectURL(await wm(p));d.append(i,p.type);d.onclick=()=>pv(p);h.append(d)}}
-function pv(p){ph=p;$('#pt').value=p.time;$('#pa').value=p.addr;$('#pd').hidden=!p.saved;prev();$('#ov3').hidden=false}
+function pv(p){ph=p;$('#pt').value=p.time;$('#pa').value=p.addr;$('#pd').hidden=!p.saved;$('#gw').hidden=!p.alb;$('#wsw').checked=!p.nowm;$('#wmf').hidden=!!p.nowm;prev();$('#ov3').hidden=false}
 async function prev(){ph.time=$('#pt').value||ph.time;ph.addr=$('#pa').value.trim();$('#pi').src=URL.createObjectURL(await wm(ph))}
 async function fill(){const p=ph;if(p.lat==null){const g=await geo();if(!g)return alert('无法获取定位，请检查定位权限，或手动填写地址');p.lat=g.lat;p.lng=g.lng}
   $('#pa').value='定位中…';await prev();const a=await rev(p.lat,p.lng);if(a&&ph===p){$('#pa').value=a;await prev()}}
 async function pick(f,cam){if(!f)return;const d=cam?new Date():new Date(f.lastModified||Date.now());
-  pv({id:Date.now(),rid:curId,type:$('#ty').value,blob:await shrink(f),time:`${today(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`,addr:'',lat:null,lng:null});if(cam)fill()}
+  pv({id:Date.now(),rid:curId,type:$('#ty').value,blob:await shrink(f),time:`${today(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`,addr:'',lat:null,lng:null,alb:!cam,nowm:!cam&&!!cfg.nw,orig:cam?null:f});if(cam)fill()}
 async function zipOut(){if(!window.JSZip)return alert('组件未加载，请联网后重试');
   const rs=inMonth(),all=await phAll(),mm=+$('#mon').value.slice(5),z=new JSZip(),dir=z.folder(`${cfg.name}${mm}月份下乡照片`),days={};let n=0;
   rs.forEach(r=>all.filter(p=>p.rid==r.id).forEach(p=>(days[r.s.slice(0,10)]??=[]).push({...p,per:+r.s.slice(11,13)<12?'上午':'下午'})));
   for(const d in days){const g={};days[d].sort((u,v)=>u.time<v.time?-1:1).forEach(p=>(g[p.type]??=[]).push(p));
     for(const k in g){const a=g[k],u=k!='加油'&&a.length>1&&new Set(a.map(p=>p.per)).size==a.length;
-      for(const[i,p]of a.entries()){dir.file(`${d}_${u?p.per+k:k+(a.length>1?i+1:'')}.jpg`,await wm(p));n++}}}
+      for(const[i,p]of a.entries()){dir.file(`${d}_${u?p.per+k:k+(a.length>1?i+1:'')}.${p.nowm?(p.ext||'jpg'):'jpg'}`,await wm(p));n++}}}
   if(!n)return alert('该月份没有照片');
   out(new File([await z.generateAsync({type:'blob'})],`${cfg.name}${mm}月份下乡照片.zip`,{type:'application/zip'}))}
 $('#cam').onclick=()=>$('#fc').click();$('#alb').onclick=()=>$('#fa').click();
 $('#fc').onchange=e=>{pick(e.target.files[0],1);e.target.value=''};$('#fa').onchange=e=>{pick(e.target.files[0],0);e.target.value=''};
 $('#pt').onchange=$('#pa').onchange=prev;$('#pg').onclick=fill;$('#bz').onclick=zipOut;
-$('#pc').onclick=()=>$('#ov3').hidden=true;
-$('#po').onclick=async()=>{await prev();ph.saved=1;await phPut(ph);$('#ov3').hidden=true;thumbs()};
+$('#pc').onclick=()=>$('#ov3').hidden=true;$('#wsw').onchange=()=>{ph.nowm=!$('#wsw').checked;cfg.nw=ph.nowm;save();$('#wmf').hidden=ph.nowm;prev()};
+$('#po').onclick=async()=>{await prev();if(ph.orig){if(ph.nowm){ph.blob=ph.orig;ph.ext=({'image/png':'png','image/webp':'webp','image/heic':'heic'})[ph.orig.type]||'jpg'}delete ph.orig}ph.saved=1;await phPut(ph);$('#ov3').hidden=true;thumbs()};
 $('#pd').onclick=async()=>{if(confirm('删除这张照片？')){await phDel(ph.id);$('#ov3').hidden=true;thumbs()}};
 /*F1*/
 const X=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
