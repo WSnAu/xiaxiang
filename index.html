@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="下乡记录">
+<meta name="theme-color" content="#1f6feb"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <title>下乡记录</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px -apple-system,sans-serif;background:#f4f5f7;color:#222;padding-bottom:90px}
@@ -16,15 +17,21 @@ input,select,textarea{font:inherit;width:100%;padding:9px;border:1px solid #ccd;
 .ov{position:fixed;inset:0;background:#0006;display:flex;align-items:flex-end}.ov[hidden]{display:none}
 .sh{background:#fff;width:100%;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 label{display:block;margin:10px 0 4px;font-size:14px;color:#556}.r{display:flex;gap:8px;margin-top:16px}.r button{flex:1}
-#th{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tb{width:30%;font-size:12px;text-align:center}.tb img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}</style></head><body>
+#th{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tb{width:30%;font-size:12px;text-align:center}.tb img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.bar{flex-wrap:wrap}.bar input{flex:1 1 100%}.bar button{flex:1}.bar select{flex:1}.pgx{width:794px;min-height:1123px;padding:94px;background:#fff;box-shadow:0 1px 6px #0003;margin:0 auto 12px;font-family:"Songti SC",SimSun,serif}.st{border-collapse:collapse;table-layout:fixed;background:#fff;font:18px "Songti SC",SimSun,serif}.st td{border:1px solid #000;padding:4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-all}</style></head><body>
 <header><h1>下乡记录</h1><button id="bs">设置</button></header>
-<div class="bar"><input type="month" id="mon"><button id="bx" class="p">导出Excel</button><button id="bz">导出照片</button></div>
+<div class="bar"><input type="month" id="mon"><button id="bv">预览</button><button id="bx" class="p">导出Excel</button><button id="bz">导出照片</button><button id="bd">导出申报表</button></div>
 <div id="sum"></div><div id="list"></div>
 <button id="add" class="fab">＋</button>
 
+<div id="ovp" class="ov" hidden><div class="sh" style="border-radius:0;max-height:100%;height:100%;padding:0;display:flex;flex-direction:column;background:#e8eaee">
+<div class="bar" style="padding-top:max(12px,env(safe-area-inset-top))"><button id="pvb">返回</button><select id="pvk"></select></div>
+<div id="pvc" style="flex:1;overflow:auto;padding:8px"></div>
+<div class="bar" id="pvn" style="padding-bottom:max(12px,env(safe-area-inset-bottom))"><button id="pvp">上一份</button><span id="pvl"></span><button id="pve">编辑</button><button id="pvx">下一份</button></div>
+</div></div>
 <div id="ov" class="ov" hidden><div class="sh">
 <label>开始时间</label><input type="datetime-local" id="s">
 <label>结束时间</label><input type="datetime-local" id="e">
+<label>下乡地点</label><input id="ad">
 <label>具体事由</label><textarea id="rs" rows="3"></textarea>
 <label>交通方式</label><select id="md"><option>公车<option>私车<option>公共交通</select>
 <div id="gp"><label>车牌号</label><input id="pl" list="pls"><datalist id="pls"></datalist></div>
@@ -45,6 +52,8 @@ label{display:block;margin:10px 0 4px;font-size:14px;color:#556}.r{display:flex;
 <label>姓名</label><input id="nm">
 <label>单位名称（用于表格标题）</label><input id="og">
 <label>高德地图 Web服务 Key（可选，用于把定位转成地址）</label><input id="ky">
+<label>职级（决定导出哪些申报表）</label><select id="rl"><option>普通员工<option>科室负责人<option>领导班子成员</select>
+<label>职务（领导班子成员报备表用）</label><input id="jb">
 <div class="r"><button id="bk">备份数据</button><button id="rt">恢复备份</button></div>
 <input type="file" id="fi" accept=".json" hidden>
 <div class="r"><button id="cx2">取消</button><button id="ok2" class="p">保存</button></div>
@@ -58,7 +67,7 @@ label{display:block;margin:10px 0 4px;font-size:14px;color:#556}.r{display:flex;
 <div class="r"><button id="pd">删除</button><button id="pc">取消</button><button id="po" class="p">保存</button></div>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="jszip.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -69,7 +78,7 @@ const today=(d=new Date())=>{return `${d.getFullYear()}-${pad(d.getMonth()+1)}-$
 const cn=s=>{const d=new Date(s);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日${d.getHours()}时${pad(d.getMinutes())}分`};
 const sub=r=>(+r.tf||0)+(+r.ml||0);
 const inMonth=()=>recs.filter(r=>r.s.slice(0,7)===$('#mon').value).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
-const F=['s','e','rs','md','pl','pv','cp','tf','ml','dy','nt'];
+const F=['s','e','ad','rs','md','pl','pv','cp','tf','ml','dy','nt'];
 
 function render(){
   const rs=inMonth();
@@ -85,7 +94,7 @@ function edit(r){
   $('#pls').innerHTML=[...new Set(recs.map(x=>x.pl).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
   $('#ov').hidden=false;thumbs();
 }
-function cfgOpen(){$('#nm').value=cfg.name;$('#og').value=cfg.org;$('#ky').value=cfg.key||'';$('#ov2').hidden=false}
+function cfgOpen(){$('#nm').value=cfg.name;$('#og').value=cfg.org;$('#ky').value=cfg.key||'';$('#rl').value=cfg.rl||'普通员工';$('#jb').value=cfg.jb||'';$('#ov2').hidden=false}
 async function out(f){
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name=='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
@@ -147,7 +156,7 @@ $('#ok').onclick=()=>{
   save();$('#ov').hidden=true;render();
 };
 $('#del').onclick=()=>{if(cur&&confirm('确定删除这条记录？')){recs=recs.filter(r=>r!==cur);phAll().then(a=>a.filter(p=>p.rid==cur.id).forEach(p=>phDel(p.id)));save();$('#ov').hidden=true;render()}};
-$('#ok2').onclick=()=>{cfg.name=$('#nm').value.trim();cfg.org=$('#og').value.trim()||'土地综合整治公司';cfg.key=$('#ky').value.trim();save();$('#ov2').hidden=true;render()};
+$('#ok2').onclick=()=>{cfg.name=$('#nm').value.trim();cfg.org=$('#og').value.trim()||'土地综合整治公司';cfg.key=$('#ky').value.trim();cfg.rl=$('#rl').value;cfg.jb=$('#jb').value.trim();save();$('#ov2').hidden=true;render()};
 $('#bk').onclick=()=>out(new File([JSON.stringify({recs,cfg})],`下乡记录备份-${today()}.json`,{type:'application/json'}));
 $('#rt').onclick=()=>$('#fi').click();
 $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;
@@ -200,6 +209,82 @@ $('#pt').onchange=$('#pa').onchange=prev;$('#pg').onclick=fill;$('#bz').onclick=
 $('#pc').onclick=()=>$('#ov3').hidden=true;
 $('#po').onclick=async()=>{await prev();ph.saved=1;await phPut(ph);$('#ov3').hidden=true;thumbs()};
 $('#pd').onclick=async()=>{if(confirm('删除这张照片？')){await phDel(ph.id);$('#ov3').hidden=true;thumbs()}};
+/*F1*/
+const X=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let para=(s,o={})=>`<w:p><w:pPr>${o.pb?'<w:pageBreakBefore/>':''}<w:spacing w:before="0" w:after="${o.a||0}" w:line="360" w:lineRule="auto"/><w:jc w:val="${o.j||'left'}"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="宋体" w:hAnsi="宋体" w:eastAsia="宋体"/>${o.b?'<w:b/>':''}<w:sz w:val="${o.s||24}"/></w:rPr><w:t xml:space="preserve">${X(s)}</w:t></w:r></w:p>`;
+let tc=(w,L,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.sp?`<w:gridSpan w:val="${o.sp}"/>`:''}${o.vm?`<w:vMerge${o.vm=='r'?' w:val="restart"':''}/>`:''}<w:vAlign w:val="center"/></w:tcPr>${[].concat(L).map(l=>para(l,{j:o.j||'center'})).join('')}</w:tc>`;
+let tr=(h,c)=>`<w:tr><w:trPr><w:trHeight w:val="${h}" w:hRule="atLeast"/></w:trPr>${c}</w:tr>`;
+let tbl=(g,rows)=>`<w:tbl><w:tblPr><w:tblW w:w="${g.reduce((a,b)=>a+b)}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="6" w:space="0" w:color="000000"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${g.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
+const ck=b=>b?'☑':'☐',tm=s=>{const d=new Date(s);return `${d.getHours()}时${pad(d.getMinutes())}分`},dt=s=>{const d=new Date(s);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`};
+const G1=[1600,2900,1700,2872],G3=[1800,2400,1800,3072];
+const formA=(r,i)=>para('附件1',{s:21,pb:i>0})+para('土地综合整治公司下乡申请表',{j:'center',s:36,b:1,a:200})+tbl(G1,
+  tr(560,tc(1600,'申请人')+tc(2900,cfg.name)+tc(1700,'申请时间')+tc(2872,dt(r.s)))+
+  tr(560,tc(1600,'下乡地点')+tc(2900,r.ad)+tc(1700,'公里数')+tc(2872,''))+
+  tr(560,tc(1600,'详细时间')+tc(7472,`${tm(r.s)}出发 — ${tm(r.e)}返回`,{sp:3}))+
+  tr(1400,tc(1600,'下乡事由')+tc(7472,r.rs,{sp:3,j:'left'}))+
+  tr(1300,tc(1600,'使用车辆')+tc(2900,[ck(r.md=='公共交通')+'公共交通',ck(r.md=='私车')+'私车',ck(r.md=='公车')+'公车'],{j:'left'})+tc(1700,'车 牌')+tc(2872,r.md=='公共交通'?'':r.pl))+
+  tr(1800,tc(1600,cfg.rl=='科室负责人'?'分管领导意见':'科室负责人意见')+tc(7472,'',{sp:3})));
+const formB=(r,i)=>para('附件3',{s:21,pb:i>0})+para('土地综合整治公司下乡补助审批表',{j:'center',s:36,b:1,a:200})+tbl(G3,
+  tr(560,tc(1800,'下乡人')+tc(2400,cfg.name)+tc(1800,'下乡时间')+tc(3072,r.s.slice(0,10)==r.e.slice(0,10)?`${dt(r.s)}${tm(r.s)}至${tm(r.e)}`:`${cn(r.s)}至${cn(r.e)}`))+
+  tr(900,tc(1800,'下乡事由')+tc(7272,r.rs,{sp:3,j:'left'}))+
+  tr(700,tc(1800,'下乡行程')+tc(7272,r.ad?`公司—${r.ad}—公司`:'',{sp:3,j:'left'}))+
+  tr(560,tc(1800,'用车情况',{vm:'r'})+tc(7272,'公司派车或经公司批准租车'+ck(r.md=='公车'),{sp:3}))+
+  tr(560,tc(1800,'',{vm:'c'})+tc(7272,'接待单位提供车辆'+ck(0)+'　　私车'+ck(r.md=='私车'),{sp:3}))+
+  tr(560,tc(1800,'用餐补助')+tc(2400,(+r.ml||0)+'元')+tc(1800,'交通补助')+tc(3072,(+r.tf||0)+'元'))+
+  tr(560,tc(1800,'报销金额合计')+tc(7272,sub(r)+'元',{sp:3,j:'left'}))+
+  tr(900,tc(1800,'其他事项说明')+tc(7272,r.nt,{sp:3,j:'left'}))+
+  tr(700,tc(1800,'下乡人签字')+tc(2400,'')+tc(1800,'证明人签字')+tc(3072,''))+
+  tr(900,tc(1800,'分管领导签字')+tc(7272,'',{sp:3}))+
+  tr(560,tc(9072,'备注：本表由下乡人如实填报，并对真实性负责。',{sp:4,j:'left'})));
+const G2=[1800,2900,1500,2872];
+const formC=(r,i)=>para('附件2',{s:21,pb:i>0})+para('土地综合整治公司领导班子成员下乡报备表',{j:'center',s:36,b:1,a:200})+tbl(G2,
+  tr(700,tc(1800,'姓名（签字）')+tc(2900,'')+tc(1500,'职务')+tc(2872,cfg.jb))+
+  tr(700,tc(1800,'下乡时间')+tc(2900,r.s.slice(0,10)==r.e.slice(0,10)?`${dt(r.s)}${tm(r.s)}至${tm(r.e)}`:`${cn(r.s)}至${cn(r.e)}`)+tc(1500,'随行人数')+tc(2872,''))+
+  tr(1400,tc(1800,'下乡事由')+tc(7272,r.rs,{sp:3,j:'left'}))+
+  tr(700,tc(1800,'使用车辆')+tc(7272,ck(r.md=='公共交通')+'公共交通　　'+ck(r.md=='私车')+'私车　　'+ck(r.md=='公车')+'公车',{sp:3})));
+/*F2*/
+const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+function docx(body){const z=new JSZip();
+  z.file('[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml',H+`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  return z.generateAsync({type:'blob'})}
+async function formsOut(){if(!window.JSZip)return alert('组件未加载，请联网后重试');
+  if(!cfg.name)return alert('请先在“设置”里填写姓名');
+  const rs=inMonth();if(!rs.length)return alert('该月份没有记录');
+  const z=new JSZip();if(cfg.rl=='领导班子成员')z.file('领导班子成员下乡报备表.docx',await docx(rs.map(formC).join('')));else z.file('下乡申请表.docx',await docx(rs.map(formA).join('')));z.file('下乡补助审批表.docx',await docx(rs.map(formB).join('')));
+  out(new File([await z.generateAsync({type:'blob'})],`${cfg.name}${+$('#mon').value.slice(5)}月份下乡申报表.zip`,{type:'application/zip'}))}
+/*P1*/
+const WD={para,tc,tr,tbl},useHT=b=>{({para,tc,tr,tbl}=b?HT:WD)};
+const HT={
+ para:(s,o={})=>`<p style="margin:0 0 ${(o.a||0)/15}px;text-align:${o.j||'left'};font-size:${(o.s||24)*2/3}px;line-height:1.5;${o.b?'font-weight:bold':''}">${X(s)||'&nbsp;'}</p>`,
+ tc:(w,L,o={})=>o.vm=='c'?'':`<td style="border:1px solid #000;padding:2px 4px;vertical-align:middle"${o.sp?` colspan="${o.sp}"`:''}${o.vm=='r'?' rowspan="2"':''}>${[].concat(L).map(l=>HT.para(l,{j:o.j||'center'})).join('')}</td>`,
+ tr:(h,c)=>`<tr style="height:${h/15}px">${c}</tr>`,
+ tbl:(g,rows)=>`<table style="border-collapse:collapse;table-layout:fixed;width:${g.reduce((a,b)=>a+b)/15}px;margin:0 auto"><colgroup>${g.map(w=>`<col style="width:${w/15}px">`).join('')}</colgroup>${rows}</table>`};
+function sumHTML(rs){const n=rs.length,W=[6.1,9.3,35.4,29,11.3,14.4,13,26.1,11.4,11.3,10.9,18.9,19],dy={'私车':0,'公车':0,'公共交通':0},td=(v,x='')=>`<td ${x}>${X(v)}</td>`,sm=f=>rs.reduce((a,r)=>a+f(r),0);
+  const H=['序号','姓名','下乡起止时间','具体事由','交通方式\n（公共交通、私车、公车）','车牌号\n（私车、公车填写）','是否\n车辆提供者','随行人员\n（车辆提供者填写）','交通补贴\n/元','伙食补贴\n/元','补贴小计\n/元','天数','备注'];
+  const b=rs.map((r,i)=>{const pub=r.md=='公共交通';dy[r.md]+=+r.dy||0;
+    return `<tr data-id="${r.id}">${td(i?'':1)}${i?'':td(cfg.name,`rowspan="${n}"`)}${td(`${cn(r.s)}至\n${cn(r.e)}`)}${td(r.rs)}${td(r.md)}${td(pub?'':r.pl)}${td(pub?'':r.md=='公车'?'否':r.pv)}${td(r.cp)}${td(+r.tf||0)}${td(+r.ml||0)}${td(sub(r))}${td(+r.dy||0)}${td(r.nt)}</tr>`}).join('');
+  return `<div style="width:${Math.round(W.reduce((a,c)=>a+c)*7)}px"><div style="text-align:center;font:bold 32px serif;padding:12px">${X(cfg.org)}${+$('#mon').value.slice(5)}月份下乡汇总表</div>
+<table class="st"><colgroup>${W.map(w=>`<col style="width:${Math.round(w*7)}px">`).join('')}</colgroup><tr>${H.map(h=>td(h)).join('')}</tr>${b}
+<tr>${td('')}${td('')}${td('小计','colspan="6"')}${td(sm(r=>+r.tf||0))}${td(sm(r=>+r.ml||0))}${td(sm(sub))}${td(`私车：${dy['私车']}天，\n公车：${dy['公车']}天，\n公共交通：${dy['公共交通']}天。`)}${td('')}</tr>
+<tr><td colspan="13" style="height:105px;white-space:pre">汇总人签字：${' '.repeat(30)}公司分管领导签字：${' '.repeat(26)}单位负责人签字：</td></tr></table>
+<p style="font-size:21px;text-align:center">备注：使用或乘坐公车不享受交通补贴，使用或乘坐私车交通补贴统一补贴给车辆提供者。</p></div>`}
+let pidx=0;
+function pvDraw(){const rs=inMonth(),k=$('#pvk').value,c=$('#pvc'),w=c.clientWidth-16;
+  if(!rs.length){c.innerHTML='<p class="e">该月份没有记录</p>';$('#pvn').hidden=true;return}
+  if(k=='下乡汇总表'){$('#pvn').hidden=true;c.innerHTML=`<div style="zoom:${Math.max(.45,w/1512)}">${sumHTML(rs)}</div>`;return}
+  pidx=Math.max(0,Math.min(pidx,rs.length-1));const f=k=='下乡补助审批表'?formB:k.startsWith('领导')?formC:formA;let h;
+  useHT(1);try{h=f(rs[pidx],0)}finally{useHT(0)}
+  c.innerHTML=`<div class="pgx" style="zoom:${Math.min(1,w/794)}">${h}</div>`;$('#pvn').hidden=false;$('#pvl').textContent=`${pidx+1} / ${rs.length}`}
+$('#bv').onclick=()=>{$('#pvk').innerHTML=['下乡汇总表',cfg.rl=='领导班子成员'?'领导班子成员下乡报备表':'下乡申请表','下乡补助审批表'].map(k=>`<option>${k}</option>`).join('');pidx=0;$('#ovp').hidden=false;pvDraw()};
+$('#pvk').onchange=()=>{pidx=0;pvDraw()};$('#pvb').onclick=()=>$('#ovp').hidden=true;
+$('#pvp').onclick=()=>{pidx--;pvDraw()};$('#pvx').onclick=()=>{pidx++;pvDraw()};
+$('#pve').onclick=()=>{const r=inMonth()[pidx];if(r){$('#ovp').hidden=true;edit(r)}};
+$('#pvc').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r){$('#ovp').hidden=true;edit(recs.find(x=>x.id==r.dataset.id))}};
+/*P2*/
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('#bd').onclick=formsOut;
 navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
 render();if(!cfg.name)cfgOpen();
 </script></body></html>
