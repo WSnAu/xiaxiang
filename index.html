@@ -45,7 +45,7 @@ button.row{border:0;border-top:.5px solid var(--sep);background:none;justify-con
 .pgx{width:794px;min-height:1123px;padding:94px;background:#fff;color:#000;box-shadow:0 1px 6px #0003;margin:0 auto 12px;font-family:"Songti SC",SimSun,serif}
 .st{border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;font:18px "Songti SC",SimSun,serif}.st td{border:1px solid #000;padding:4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-all}
 .row input.sw{-webkit-appearance:none;appearance:none;flex:none;margin-left:auto!important;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;margin:0;padding:0;transition:.2s}
-.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:.2s}.row input.sw:checked{background:#34c759}.sw:checked::after{transform:translateX(20px)}</style></head><body>
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:.2s}.row input.sw:checked{background:#34c759}.sw:checked::after{transform:translateX(20px)}#bth{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}</style></head><body>
 <nav class="nav"><button class="tbb" id="bs">设置</button><button class="tbb b" id="add">＋ 新增</button></nav>
 <main class="wrap">
 <h1 class="lt">下乡记录</h1>
@@ -80,8 +80,8 @@ button.row{border:0;border-top:.5px solid var(--sep);background:none;justify-con
 <div class="grp"><div class="row ta"><textarea id="nt" rows="2" placeholder="备注（显示在汇总表）"></textarea></div><div class="row ta"><textarea id="ot" rows="2" placeholder="其他事项说明（显示在补助审批表，默认为空）"></textarea></div></div>
 <div class="gh">公车里程 / 加油照片</div>
 <div class="grp"><div class="row"><label>照片类型</label><select id="ty"><option>出发<option>回程<option>加油</select></div>
-<div class="row" style="padding:8px 16px"><button id="cam" class="btn t">拍照</button><button id="alb" class="btn t">相册导入</button></div><div id="th"></div></div>
-<input type="file" id="fc" accept="image/*" capture="environment" hidden><input type="file" id="fa" accept="image/*" hidden>
+<div class="row" style="padding:8px 16px"><button id="cam" class="btn t">拍照</button><button id="alb" class="btn t">相册导入（可多选）</button></div><div id="th"></div></div>
+<input type="file" id="fc" accept="image/*" capture="environment" hidden><input type="file" id="fa" accept="image/*" multiple hidden>
 <div class="grp" style="margin-top:24px"><button id="del" class="row rd">删除这条记录</button></div>
 </div></div></div>
 
@@ -105,10 +105,19 @@ button.row{border:0;border-top:.5px solid var(--sep);background:none;justify-con
 <div class="sh-h"><button class="tbb" id="pc">取消</button><b>照片</b><button class="tbb b" id="po">保存</button></div>
 <div class="sc">
 <img id="pi" style="width:100%;max-height:45vh;object-fit:contain;border-radius:12px;margin-top:12px;background:#000">
+<div class="grp" style="margin-top:12px"><div class="row"><label>照片类型</label><select id="pty"><option>出发<option>回程<option>加油</select></div></div>
 <div class="grp" id="gw" style="margin-top:12px"><div class="row"><label>添加水印</label><input type="checkbox" class="sw" id="wsw"></div></div>
 <div id="wmf"><div class="grp" style="margin-top:12px"><div class="row"><label>时间</label><input type="datetime-local" id="pt"></div><div class="row ta"><textarea id="pa" rows="2" placeholder="地址"></textarea></div></div>
 <div class="grp" style="margin-top:12px"><button id="pg" class="row">获取地址（无坐标时用当前位置）</button></div></div>
 <div class="grp" style="margin-top:12px"><button id="pd" class="row rd">删除照片</button></div>
+</div></div></div>
+<div id="ov4" class="ov" hidden><div class="sh">
+<div class="sh-h"><button class="tbb" id="bc">取消</button><b id="bt">导入照片</b><button class="tbb b" id="bo">导入</button></div>
+<div class="sc"><div id="bth"></div>
+<div class="grp" style="margin-top:12px"><div class="row"><label>照片类型</label><span id="bty" style="margin-left:auto;color:var(--t2)"></span></div><div class="row"><label>添加水印</label><input type="checkbox" class="sw" id="bsw"></div></div>
+<div id="bwf"><div class="grp" style="margin-top:12px"><div class="row ta"><textarea id="bad" rows="2" placeholder="地址（整批共用）"></textarea></div></div>
+<div class="grp" style="margin-top:12px"><button id="bg" class="row">使用当前位置获取地址</button></div></div>
+<div class="gf">所有照片的类型都是导入前选择的类型；时间取每张照片自己的拍摄时间。导入后可点开单张修改类型、时间和地址。</div>
 </div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="jszip.min.js"></script>
@@ -240,10 +249,12 @@ async function rev(lat,lng){try{
     const s=j.regeocode&&j.regeocode.formatted_address;return typeof s=='string'?s:''}
   const j=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=zh&lat=${lat}&lon=${lng}`)).json();
   return(j.display_name||'').split(/,\s*/).filter(s=>!/^\d+$/.test(s)&&s!='中国').reverse().join('')}catch(e){return''}}
-async function thumbs(){const a=(await phAll()).filter(p=>p.rid==curId).sort((u,v)=>u.time<v.time?-1:1),h=$('#th');h.innerHTML='';
-  for(const p of a){const d=document.createElement('div'),i=new Image();d.className='tb';i.src=URL.createObjectURL(await wm(p));d.append(i,p.type);d.onclick=()=>pv(p);h.append(d)}}
-function pv(p){ph=p;$('#pt').value=p.time;$('#pa').value=p.addr;$('#pd').hidden=!p.saved;$('#gw').hidden=!p.alb;$('#wsw').checked=!p.nowm;$('#wmf').hidden=!!p.nowm;prev();$('#ov3').hidden=false}
-async function prev(){ph.time=$('#pt').value||ph.time;ph.addr=$('#pa').value.trim();$('#pi').src=URL.createObjectURL(await wm(ph))}
+let tk=0;
+async function thumbs(){const my=++tk,a=(await phAll()).filter(p=>p.rid==curId).sort((u,v)=>u.time<v.time?-1:u.time>v.time?1:u.id-v.id),f=document.createDocumentFragment();
+  for(const p of a){const d=document.createElement('div'),i=new Image();d.className='tb';i.src=URL.createObjectURL(await wm(p));d.append(i,p.type);d.onclick=()=>pv(p);f.append(d)}
+  if(my==tk)$('#th').replaceChildren(f)}
+function pv(p){ph=p;$('#pty').value=p.type;$('#pt').value=p.time;$('#pa').value=p.addr;$('#pd').hidden=!p.saved;$('#gw').hidden=!p.alb;$('#wsw').checked=!p.nowm;$('#wmf').hidden=!!p.nowm;prev();$('#ov3').hidden=false}
+async function prev(){ph.type=$('#pty').value;ph.time=$('#pt').value||ph.time;ph.addr=$('#pa').value.trim();$('#pi').src=URL.createObjectURL(await wm(ph))}
 async function fill(){const p=ph;if(p.lat==null){const g=await geo();if(!g)return alert('无法获取定位，请检查定位权限，或手动填写地址');p.lat=g.lat;p.lng=g.lng}
   $('#pa').value='定位中…';await prev();const a=await rev(p.lat,p.lng);if(a&&ph===p){$('#pa').value=a;await prev()}}
 async function pick(f,cam){if(!f)return;const d=cam?new Date():new Date(f.lastModified||Date.now());
@@ -251,14 +262,27 @@ async function pick(f,cam){if(!f)return;const d=cam?new Date():new Date(f.lastMo
 async function zipOut(){if(!window.JSZip)return alert('组件未加载，请联网后重试');
   const rs=inMonth(),all=await phAll(),mm=+$('#mon').value.slice(5),z=new JSZip(),dir=z.folder(`${cfg.name}${mm}月份下乡照片`),days={};let n=0;
   rs.forEach(r=>all.filter(p=>p.rid==r.id).forEach(p=>(days[r.s.slice(0,10)]??=[]).push({...p,per:+r.s.slice(11,13)<12?'上午':'下午'})));
-  for(const d in days){const g={};days[d].sort((u,v)=>u.time<v.time?-1:1).forEach(p=>(g[p.type]??=[]).push(p));
+  for(const d in days){const g={};days[d].sort((u,v)=>u.time<v.time?-1:u.time>v.time?1:u.id-v.id).forEach(p=>(g[p.type]??=[]).push(p));
     for(const k in g){const a=g[k],u=k!='加油'&&a.length>1&&new Set(a.map(p=>p.per)).size==a.length;
       for(const[i,p]of a.entries()){dir.file(`${d}_${u?p.per+k:k+(a.length>1?i+1:'')}.${p.nowm?(p.ext||'jpg'):'jpg'}`,await wm(p));n++}}}
   if(!n)return alert('该月份没有照片');
   out(new File([await z.generateAsync({type:'blob'})],`${cfg.name}${mm}月份下乡照片.zip`,{type:'application/zip'}))}
 $('#cam').onclick=()=>$('#fc').click();$('#alb').onclick=()=>$('#fa').click();
-$('#fc').onchange=e=>{pick(e.target.files[0],1);e.target.value=''};$('#fa').onchange=e=>{pick(e.target.files[0],0);e.target.value=''};
-$('#pt').onchange=$('#pa').onchange=prev;$('#pg').onclick=fill;$('#bz').onclick=zipOut;
+$('#fc').onchange=e=>{pick(e.target.files[0],1);e.target.value=''};$('#fa').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bOpen(fs)};
+let bf=[],bl=null;
+function bOpen(fs){bf=fs;bl=null;$('#bty').textContent=$('#ty').value;$('#bsw').checked=!cfg.nw;$('#bwf').hidden=!!cfg.nw;$('#bad').value='';
+  $('#bt').textContent=`导入 ${fs.length} 张照片`;
+  $('#bth').innerHTML=fs.slice(0,9).map((f,i)=>`<div class="tb"><img data-i="${i}"></div>`).join('')+(fs.length>9?`<div class="tb" style="align-self:center">…共 ${fs.length} 张</div>`:'');
+  $('#bth').querySelectorAll('img').forEach(i=>i.src=URL.createObjectURL(bf[i.dataset.i]));$('#ov4').hidden=false}
+$('#bsw').onchange=()=>{cfg.nw=!$('#bsw').checked;save();$('#bwf').hidden=cfg.nw};
+$('#bc').onclick=()=>$('#ov4').hidden=true;
+$('#bg').onclick=async()=>{const g=await geo();if(!g)return alert('无法获取定位，请检查定位权限，或手动填写地址');bl=g;$('#bad').value='定位中…';$('#bad').value=await rev(g.lat,g.lng)||'定位中…'};
+$('#bo').onclick=async()=>{const b=$('#bo'),nw=!!cfg.nw,ad=nw?'':$('#bad').value.trim(),ty=$('#ty').value;b.disabled=true;let k=0;
+  try{for(const f of bf){b.textContent=`${++k}/${bf.length}`;const d=new Date(f.lastModified||Date.now());
+    await phPut({id:Date.now()+k,rid:curId,type:ty,blob:nw?f:await shrink(f),time:`${today(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`,addr:ad,lat:nw||!bl?null:bl.lat,lng:nw||!bl?null:bl.lng,alb:1,nowm:nw,ext:nw?(({'image/png':'png','image/webp':'webp','image/heic':'heic'})[f.type]||'jpg'):'jpg',saved:1})}}
+  catch(e){alert('部分照片导入失败，请重试')}
+  b.disabled=false;b.textContent='导入';$('#ov4').hidden=true;thumbs()};
+$('#pt').onchange=$('#pa').onchange=prev;$('#pg').onclick=fill;$('#pty').onchange=prev;$('#bz').onclick=zipOut;
 $('#pc').onclick=()=>$('#ov3').hidden=true;$('#wsw').onchange=()=>{ph.nowm=!$('#wsw').checked;cfg.nw=ph.nowm;save();$('#wmf').hidden=ph.nowm;prev()};
 $('#po').onclick=async()=>{await prev();if(ph.orig){if(ph.nowm){ph.blob=ph.orig;ph.ext=({'image/png':'png','image/webp':'webp','image/heic':'heic'})[ph.orig.type]||'jpg'}delete ph.orig}ph.saved=1;await phPut(ph);$('#ov3').hidden=true;thumbs()};
 $('#pd').onclick=async()=>{if(confirm('删除这张照片？')){await phDel(ph.id);$('#ov3').hidden=true;thumbs()}};
