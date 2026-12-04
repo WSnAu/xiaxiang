@@ -580,6 +580,8 @@ button.rd:hover{background:var(--rd-s)}
 .st-tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;flex:none}
 .st-new{background:var(--gn-s);color:var(--gn)}
 .st-dup{background:var(--or-s);color:var(--or)}
+.st-err{background:var(--rd-s);color:var(--rd)}
+.pick-warn{font-size:11.5px;color:var(--rd);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .imp-meta{
   background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-md);
   padding:11px 13px;margin:12px 0;font-size:13px;color:var(--t2);line-height:1.5;
@@ -942,10 +944,10 @@ button.rd:hover{background:var(--rd-s)}
     <div class="gh"><span>合并选项</span></div>
     <div class="grp">
       <div class="row-seg" id="im-dup-row">
-        <label>重复记录</label>
+        <label>冲突记录</label>
         <div class="seg" id="im-dup">
-          <button type="button" class="on" data-v="skip">跳过已存在</button>
-          <button type="button" data-v="overwrite">覆盖更新</button>
+          <button type="button" class="on" data-v="skip">跳过冲突</button>
+          <button type="button" data-v="overwrite">覆盖冲突</button>
         </div>
       </div>
       <div class="row"><label for="im-comp" style="flex:1">按“同行人”模式导入</label><input type="checkbox" class="sw" id="im-comp"></div>
@@ -1186,6 +1188,8 @@ $('#ok').onclick=()=>{
   const o={};F.forEach(k=>o[k]=$('#'+k).value.trim());
   if(!o.s||!o.e||!o.rs)return alert('请填写起止时间和具体事由');
   if(o.e<=o.s)return alert('结束时间须晚于开始时间');
+  const cf=findConflicts(o,recs,cur?cur.id:null,false);
+  if(cf.byTime.length)return alert(`时间段与已有记录冲突：${fmtRange(cf.byTime[0])}（${cf.byTime[0].ad||cf.byTime[0].rs}），请调整起止时间`);
   if(o.md=='公共交通')o.pl='';
   if(o.md!='私车'){o.pv='否';o.cp=''}
   if(cur)Object.assign(cur,o);else recs.push({id:curId,...o});
@@ -1454,23 +1458,44 @@ $('#sh-ok').onclick=async()=>{
   toast(`已导出 ${chosen.length} 条记录分享文件`);
 };
 
+/* Conflict detection & Merge Import */
+const isOverlap=(a,b)=>Boolean(a&&b&&a.s&&a.e&&b.s&&b.e&&a.s<b.e&&b.s<a.e);
+const fmtRange=r=>r.s.slice(0,10)===r.e.slice(0,10)?`${r.s.slice(5,10)} ${r.s.slice(11)}–${r.e.slice(11)}`:`${r.s.slice(5,16)}至${r.e.slice(5,16)}`;
+function findConflicts(item,list,excludeId=null,checkId=true){
+  const byId=[],byTime=[];
+  for(const r of list){
+    if(excludeId!=null&&String(r.id)===String(excludeId))continue;
+    if(checkId&&item.id!=null&&String(r.id)===String(item.id))byId.push(r);
+    else if(isOverlap(item,r))byTime.push(r);
+  }
+  return {byId,byTime,all:[...byId,...byTime]};
+}
+let imFromInfo={name:'未署名',org:''};
 function renderIm(){
-  const existIds=new Set(recs.map(r=>String(r.id)));
   const comp=$('#im-comp').checked;
   $('#im-dup').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===imDupMode));
-  const dupCnt=imData.filter(r=>existIds.has(String(r.id))).length;
-  $('#im-dup-row').hidden=comp||dupCnt===0;
-  $('#im-list').innerHTML=imData.map((r,idx)=>{
-    const on=imSel.has(idx),dup=!comp&&existIds.has(String(r.id));
+  let cfCnt=0;
+  const rows=imData.map((r,idx)=>{
+    const on=imSel.has(idx);
+    const cf=findConflicts(r,recs,null,!comp);
+    const hasTime=cf.byTime.length>0,hasId=cf.byId.length>0;
+    if(hasTime||hasId)cfCnt++;
+    const tagCls=hasTime?'st-err':hasId?'st-dup':'st-new';
+    const tagTxt=hasTime?'时间冲突':hasId?'同ID':'新增';
+    const warn=hasTime?`<div class="pick-warn">⚠ 与本地 ${fmtRange(cf.byTime[0])}（${esc(cf.byTime[0].ad||cf.byTime[0].rs)}）时间重叠</div>`:'';
     return `<div class="pick-item${on?' on':''}" data-idx="${idx}">
       <span class="pick-chk"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
       <div class="pick-m">
-        <div class="pick-t">${(r.s||'').slice(0,10)} · ${esc(r.ad||r.rs)}</div>
+        <div class="pick-t">${fmtRange(r)} · ${esc(r.ad||r.rs)}</div>
         <div class="pick-s">${esc(r.rs)} · ${r.md}${r.pl?' '+esc(r.pl):''} · ¥${fmtN(sub(r))}</div>
+        ${warn}
       </div>
-      <span class="st-tag ${dup?'st-dup':'st-new'}">${dup?'已存在':'新增'}</span>
+      <span class="st-tag ${tagCls}">${tagTxt}</span>
     </div>`;
   }).join('');
+  $('#im-meta').innerHTML=`来源：<b>${esc(imFromInfo.name)}</b>${imFromInfo.org?'（'+esc(imFromInfo.org)+'）':''}<br>共包含 <b>${imData.length}</b> 条记录（新增 <b>${imData.length-cfCnt}</b> 条，冲突 <b>${cfCnt}</b> 条）`;
+  $('#im-dup-row').hidden=cfCnt===0;
+  $('#im-list').innerHTML=rows;
   const allOn=imData.length>0&&imSel.size===imData.length;
   $('#im-all').textContent=allOn?'取消全选':'全选';
   $('#im-ok').textContent=`导入 (${imSel.size})`;
@@ -1484,16 +1509,15 @@ $('#fim').onchange=async e=>{
     const d=JSON.parse(await f.text());
     const arr=Array.isArray(d)?d:(Array.isArray(d.recs)?d.recs:null);
     if(!arr||!arr.length)return alert('文件中没有可导入的下乡记录');
-    imData=arr.filter(r=>r&&r.s&&r.e&&r.rs);
+    imData=arr.filter(r=>r&&r.s&&r.e&&r.rs&&r.e>r.s);
     if(!imData.length)return alert('记录格式无效');
     imSel=new Set(imData.map((_,i)=>i));
     imDupMode='skip';
     $('#im-comp').checked=false;
-    const fromName=(d.from&&d.from.name)||(d.cfg&&d.cfg.name)||'未署名';
-    const fromOrg=(d.from&&d.from.org)||(d.cfg&&d.cfg.org)||'';
-    const existIds=new Set(recs.map(r=>String(r.id)));
-    const dupCnt=imData.filter(r=>existIds.has(String(r.id))).length;
-    $('#im-meta').innerHTML=`来源：<b>${esc(fromName)}</b>${fromOrg?'（'+esc(fromOrg)+'）':''}<br>共包含 <b>${imData.length}</b> 条记录（新增 <b>${imData.length-dupCnt}</b> 条，本地已存在 <b>${dupCnt}</b> 条）`;
+    imFromInfo={
+      name:(d.from&&d.from.name)||(d.cfg&&d.cfg.name)||'未署名',
+      org:(d.from&&d.from.org)||(d.cfg&&d.cfg.org)||''
+    };
     $('#ov-im').hidden=false;renderIm();
   }catch(x){alert('分享文件无法识别，请确认是有效的 JSON 文件')}
 };
@@ -1516,26 +1540,34 @@ $('#im-list').onclick=e=>{
 };
 $('#im-ok').onclick=()=>{
   const comp=$('#im-comp').checked;
-  let added=0,updated=0,skipped=0,seq=Date.now();
-  imData.forEach((raw,idx)=>{
-    if(!imSel.has(idx))return;
-    const item={};F.forEach(k=>item[k]=raw[k]??'');
-    if(comp){
-      if(item.md==='私车'){item.pv='否';item.cp='';item.tf='0'}
-      item.id=++seq;
-      recs.push(item);added++;
-      return;
+  const picked=imData.filter((_,idx)=>imSel.has(idx));
+  for(let i=0;i<picked.length;i++){
+    for(let j=i+1;j<picked.length;j++){
+      if(isOverlap(picked[i],picked[j])){
+        return alert(`勾选的导入记录中存在时间重叠：\n${fmtRange(picked[i])}（${picked[i].ad||picked[i].rs}）\n与\n${fmtRange(picked[j])}（${picked[j].ad||picked[j].rs}）\n\n请取消勾选其中一条后再导入。`);
+      }
     }
-    const id=raw.id||++seq;
-    item.id=id;
-    const exist=recs.find(r=>String(r.id)===String(id));
-    if(exist){
-      if(imDupMode==='overwrite'){Object.assign(exist,item);updated++}
-      else skipped++;
-    }else{recs.push(item);added++}
+  }
+  let added=0,updated=0,skipped=0,seq=Date.now();
+  picked.forEach(raw=>{
+    const cf=findConflicts(raw,recs,null,!comp);
+    if(cf.all.length){
+      if(imDupMode==='skip'){skipped++;return}
+      const dropSet=new Set(cf.all);
+      recs=recs.filter(r=>!dropSet.has(r));
+      const item={};F.forEach(k=>item[k]=raw[k]??'');
+      if(comp){if(item.md==='私车'){item.pv='否';item.cp='';item.tf='0'}item.id=++seq}
+      else item.id=raw.id||++seq;
+      recs.push(item);updated++;
+    }else{
+      const item={};F.forEach(k=>item[k]=raw[k]??'');
+      if(comp){if(item.md==='私车'){item.pv='否';item.cp='';item.tf='0'}item.id=++seq}
+      else item.id=raw.id||++seq;
+      recs.push(item);added++;
+    }
   });
   save();$('#ov-im').hidden=true;render();
-  const msg=[added?`新增 ${added} 条`:'',updated?`更新 ${updated} 条`:'',skipped?`跳过 ${skipped} 条`:''].filter(Boolean).join('，');
+  const msg=[added?`新增 ${added} 条`:'',updated?`覆盖 ${updated} 条`:'',skipped?`跳过 ${skipped} 条`:''].filter(Boolean).join('，');
   toast(msg?`同步完成：${msg}`:'未导入任何记录');
 };
 ['#ov-sh','#ov-im'].forEach(sel=>{$(sel).onclick=e=>{if(e.target===$(sel))$(sel).hidden=true}});
