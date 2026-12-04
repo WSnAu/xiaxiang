@@ -1,4 +1,4 @@
-const C='xx-v7',X='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+const C='xx-v8',X='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(async c=>{
   await c.addAll(['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','jszip.min.js']);
   try{await c.put(X,await fetch(X,{mode:'no-cors'}))}catch(e){}}))});
