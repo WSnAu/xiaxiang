@@ -1,602 +1,19 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8">
+<html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="下乡记录">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="下乡外勤台账与报销助手：行程记录、补贴统计、水印照片、汇总表与申报表一键导出">
 <meta name="theme-color" content="#f2f5fa" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=4">
+<link rel="manifest" href="manifest.webmanifest?v=10">
 <link rel="apple-touch-icon" href="icon-180.png?v=4">
 <link rel="icon" type="image/png" href="icon-192.png?v=4">
+<link rel="stylesheet" href="app.css?v=10">
 <title>下乡记录</title>
-<style>
-:root{
-  color-scheme:light dark;
-  --bg:#f2f5fa;
-  --bg-glow:radial-gradient(ellipse 80% 340px at 50% -80px,rgba(22,104,220,.085),transparent 72%);
-  --card:#ffffff;
-  --card2:#f7f9fc;
-  --tx:#0f172a;
-  --t2:#64748b;
-  --t3:#94a3b8;
-  --sep:rgba(15,23,42,.075);
-  --bdr:rgba(15,23,42,.065);
-  --bl:#1668dc;
-  --bl-h:#1256b8;
-  --bl-s:rgba(22,104,220,.10);
-  --gn:#15803d;
-  --gn-s:rgba(21,128,61,.10);
-  --or:#c2410c;
-  --or-s:rgba(234,88,12,.10);
-  --pu:#6d28d9;
-  --pu-s:rgba(109,40,217,.10);
-  --rd:#dc2626;
-  --rd-s:rgba(220,38,38,.09);
-  --fill:rgba(15,23,42,.05);
-  --fill-h:rgba(15,23,42,.085);
-  --seg-bg:rgba(15,23,42,.06);
-  --seg-on:#ffffff;
-  --seg-on-tx:#1668dc;
-  --seg-on-sh:0 1px 3px rgba(15,23,42,.12),0 1px 1px rgba(15,23,42,.06);
-  --nav:rgba(242,245,250,.84);
-  --sh-sm:0 1px 2px rgba(15,23,42,.04),0 2px 10px rgba(15,23,42,.035);
-  --sh-md:0 8px 28px rgba(15,23,42,.09),0 2px 6px rgba(15,23,42,.04);
-  --r-lg:16px;
-  --r-md:12px;
-  --r-sm:8px;
-  --ease:cubic-bezier(.22,1,.36,1);
-  --f-song:"Songti SC","STSong","SimSun",serif;
-  --f-fang:"STFangsong","FangSong","FangSong_GB2312","Songti SC","SimSun",serif;
-  --f-tnr:"Times New Roman","Songti SC","SimSun",serif;
-}
-@media(prefers-color-scheme:dark){
-  :root{
-    --bg:#0b0e14;
-    --bg-glow:radial-gradient(ellipse 80% 340px at 50% -80px,rgba(75,150,255,.12),transparent 72%);
-    --card:#151923;
-    --card2:#1c2230;
-    --tx:#f1f5f9;
-    --t2:#94a3b8;
-    --t3:#64748b;
-    --sep:rgba(255,255,255,.085);
-    --bdr:rgba(255,255,255,.075);
-    --bl:#4b96ff;
-    --bl-h:#69a9ff;
-    --bl-s:rgba(75,150,255,.16);
-    --gn:#4ade80;
-    --gn-s:rgba(74,222,128,.15);
-    --or:#fb923c;
-    --or-s:rgba(251,146,60,.16);
-    --pu:#a78bfa;
-    --pu-s:rgba(167,139,250,.16);
-    --rd:#f87171;
-    --rd-s:rgba(248,113,113,.15);
-    --fill:rgba(255,255,255,.075);
-    --fill-h:rgba(255,255,255,.12);
-    --seg-bg:rgba(0,0,0,.32);
-    --seg-on:#2a3346;
-    --seg-on-tx:#7cb3ff;
-    --seg-on-sh:0 1px 4px rgba(0,0,0,.45),inset 0 .5px 0 rgba(255,255,255,.12);
-    --nav:rgba(11,14,20,.84);
-    --sh-sm:0 1px 2px rgba(0,0,0,.38),0 2px 10px rgba(0,0,0,.22);
-    --sh-md:0 12px 32px rgba(0,0,0,.52);
-  }
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-[hidden]{display:none!important}
-html{scroll-behavior:smooth;background:var(--bg);touch-action:manipulation}
-body{
-  margin:0;min-height:100vh;
-  background-color:var(--bg);
-  background-image:var(--bg-glow);
-  background-repeat:no-repeat;
-  color:var(--tx);
-  font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  -webkit-font-smoothing:antialiased;
-  -webkit-text-size-adjust:100%;
-  font-variant-numeric:tabular-nums;
-}
-button,input,select,textarea{font:inherit;color:inherit}
-input,select,textarea{font-size:16px}
-button{cursor:pointer;transition:transform .16s var(--ease),opacity .16s ease,background-color .18s ease,box-shadow .18s ease,border-color .18s ease}
-button:active{transform:scale(.97);opacity:.84}
-svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-
-/* Top Navigation */
-.nav,.sh-h,.pf{
-  background:var(--nav);
-  -webkit-backdrop-filter:saturate(180%) blur(20px);
-  backdrop-filter:saturate(180%) blur(20px);
-}
-.nav{
-  position:sticky;top:0;z-index:10;
-  border-bottom:.5px solid var(--sep);
-}
-.nav-in{
-  max-width:680px;margin:0 auto;
-  display:flex;justify-content:space-between;align-items:center;
-  padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;
-  gap:12px;
-}
-.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
-.brand-ic{
-  width:36px;height:36px;border-radius:11px;
-  background:linear-gradient(135deg,#2579f7 0%,#1251b5 100%);
-  color:#fff;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 3px 10px rgba(22,104,220,.28),inset 0 1px 0 rgba(255,255,255,.22);
-  flex:none;
-}
-.brand-tx{min-width:0;flex:1}
-.brand-tx h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
-.brand-sub{font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-.nav-r{display:flex;align-items:center;gap:8px;flex:none}
-.ibtn{
-  border:0;background:var(--fill);color:var(--tx);
-  height:36px;padding:0 12px;border-radius:999px;
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  font-size:14px;font-weight:500;
-}
-.ibtn:hover{background:var(--fill-h)}
-.ibtn.pri{
-  background:linear-gradient(180deg,#2074ec 0%,#1668dc 100%);
-  color:#fff;font-weight:600;
-  padding:0 14px;box-shadow:0 2px 8px rgba(22,104,220,.28);
-}
-.ibtn.pri:hover{filter:brightness(1.06)}
-@media(max-width:430px){
-  .ibtn.icon-sm{width:36px;padding:0}
-  .ibtn.icon-sm span{display:none}
-}
-
-/* Main container */
-.wrap{padding:16px 16px calc(44px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto}
-
-/* Hero Month & KPI Card */
-.hero{
-  background:var(--card);
-  border:1px solid var(--bdr);
-  border-radius:20px;
-  box-shadow:var(--sh-sm);
-  padding:14px 16px 15px;
-  margin-bottom:14px;
-}
-.mon-bar{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding-bottom:13px;border-bottom:.5px solid var(--sep);
-}
-.m-step{
-  width:34px;height:34px;border-radius:10px;border:0;
-  background:var(--fill);color:var(--tx);
-  display:flex;align-items:center;justify-content:center;
-}
-.m-step:hover{background:var(--fill-h)}
-.m-pick{
-  position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
-  height:34px;border-radius:10px;padding:0 12px;
-  background:transparent;cursor:pointer;transition:background .15s;
-}
-.m-pick:hover{background:var(--fill)}
-.m-label{font-size:17px;font-weight:700;letter-spacing:-.2px;display:inline-flex;align-items:center;gap:5px;pointer-events:none}
-.m-label svg.ic{width:15px;height:15px;color:var(--t2)}
-#mon{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);padding-top:14px;gap:6px}
-.kpi{text-align:center;position:relative;padding:2px 4px}
-.kpi+.kpi::before{content:"";position:absolute;left:0;top:16%;bottom:16%;width:1px;background:var(--sep)}
-.kpi-v{font-size:24px;font-weight:700;letter-spacing:-.5px;line-height:1.15;color:var(--tx)}
-.kpi-v.hl{color:var(--bl)}
-.kpi-v small{font-size:13px;font-weight:500;color:var(--t2);margin-left:2px}
-.kpi-v.hl small{color:var(--bl);opacity:.85;margin-left:0;margin-right:1px}
-.kpi-k{font-size:12px;color:var(--t2);margin-top:4px}
-.k-sub{
-  margin-top:13px;padding-top:10px;border-top:.5px solid var(--sep);
-  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;
-  font-size:12px;color:var(--t2);
-}
-.k-sub span{display:inline-flex;align-items:center;gap:5px}
-.k-sub i{width:6px;height:6px;border-radius:99px;display:inline-block}
-.k-sub i.c-gov{background:var(--bl)}
-.k-sub i.c-pri{background:var(--or)}
-.k-sub i.c-pub{background:var(--gn)}
-
-/* Quick Actions */
-.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
-.acts button{
-  border:1px solid var(--bdr);border-radius:var(--r-lg);
-  background:var(--card);box-shadow:var(--sh-sm);
-  padding:12px 6px 11px;
-  display:flex;flex-direction:column;align-items:center;gap:6px;
-  color:var(--tx);
-}
-.acts button:hover{transform:translateY(-1px);box-shadow:var(--sh-md);border-color:rgba(22,104,220,.18)}
-.acts button:active{transform:scale(.96)}
-.act-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center}
-.act-ic svg.ic{width:20px;height:20px}
-.act-ic.c1{background:var(--bl-s);color:var(--bl)}
-.act-ic.c2{background:var(--gn-s);color:var(--gn)}
-.act-ic.c3{background:var(--or-s);color:var(--or)}
-.act-ic.c4{background:var(--pu-s);color:var(--pu)}
-.acts b{font-size:13.5px;font-weight:600;line-height:1.2}
-.acts small{font-size:11px;color:var(--t2);line-height:1.1}
-
-/* Section Headers */
-.sec-h{display:flex;align-items:center;justify-content:space-between;margin:4px 4px 10px}
-.sec-t{font-size:14px;font-weight:600;color:var(--t2);display:flex;align-items:center;gap:6px}
-.sec-c{font-size:12px;color:var(--t3)}
-.gh{
-  font-size:13px;font-weight:600;color:var(--t2);
-  margin:20px 6px 8px;
-  display:flex;align-items:center;justify-content:space-between;
-}
-.gh-r{font-size:12.5px;font-weight:600;color:var(--bl)}
-.gf{font-size:12.5px;color:var(--t2);margin:8px 8px 0;line-height:1.5}
-
-/* Record List */
-.grp{
-  background:var(--card);
-  border:1px solid var(--bdr);
-  border-radius:var(--r-lg);
-  box-shadow:var(--sh-sm);
-  overflow:hidden;
-}
-.c{
-  display:flex;align-items:center;gap:12px;
-  padding:13px 14px;
-  border-top:.5px solid var(--sep);
-  cursor:pointer;
-  transition:background-color .15s ease;
-}
-.c:first-child{border-top:0}
-.c:hover{background:var(--card2)}
-.c:active{background:var(--fill)}
-.d{
-  width:46px;height:52px;flex:none;
-  border-radius:12px;background:var(--card2);border:1px solid var(--sep);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-}
-.d b{font-size:20px;font-weight:700;line-height:1.05;color:var(--tx)}
-.d small{font-size:10.5px;color:var(--t2);margin-top:2px;font-weight:500}
-.d.wknd small{color:var(--or)}
-.m{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.loc{
-  font-size:15.5px;font-weight:600;color:var(--tx);line-height:1.25;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.t2{font-size:13px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
-.meta{
-  display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow:hidden;
-  margin-top:1px;font-size:12px;color:var(--t3);line-height:1.2;
-}
-.meta-txt{overflow:hidden;text-overflow:ellipsis;min-width:0}
-.tag{
-  display:inline-flex;align-items:center;
-  font-size:11px;font-weight:600;line-height:1;
-  padding:3px 6.5px;border-radius:6px;flex:none;
-}
-.tag.m-pub{background:var(--gn-s);color:var(--gn)}
-.tag.m-gov{background:var(--bl-s);color:var(--bl)}
-.tag.m-pri{background:var(--or-s);color:var(--or)}
-.plate{
-  font-size:11px;font-weight:500;color:var(--t2);
-  background:var(--fill);padding:2.5px 6px;border-radius:5px;
-  letter-spacing:.2px;flex:none;
-}
-.meta-txt{display:block;white-space:nowrap}
-.meta-ph{
-  display:inline-flex;align-items:center;gap:2.5px;
-  color:var(--t2);background:var(--fill);padding:2px 5.5px;border-radius:5px;
-  font-size:10.5px;font-weight:500;
-}
-.meta-ph svg.ic{width:11.5px;height:11.5px;stroke-width:2}
-.a{flex:none;display:flex;align-items:center;gap:4px;padding-left:4px}
-.amt{text-align:right;min-width:48px}
-.amt b{display:block;font-size:16px;font-weight:700;color:var(--tx);line-height:1.15}
-.amt b.zero{color:var(--t3);font-weight:500}
-.amt small{display:block;font-size:11px;color:var(--t3);margin-top:2px}
-.chev{color:var(--t3);width:16px;height:16px;flex:none}
-
-/* Empty state */
-.empty{
-  padding:46px 20px;text-align:center;
-  display:flex;flex-direction:column;align-items:center;gap:10px;
-}
-.empty-ic{
-  width:58px;height:58px;border-radius:18px;
-  background:var(--bl-s);color:var(--bl);
-  display:flex;align-items:center;justify-content:center;
-  margin-bottom:2px;
-}
-.empty-ic svg.ic{width:28px;height:28px}
-.empty h3{margin:0;font-size:16px;font-weight:600;color:var(--tx)}
-.empty p{margin:0;font-size:13.5px;color:var(--t2);max-width:270px;line-height:1.5}
-.empty .ibtn.pri{margin-top:8px;height:40px;padding:0 20px}
-
-/* Sheet / Overlay */
-.ov{
-  position:fixed;inset:0;
-  background:rgba(15,23,42,.46);
-  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
-  display:flex;align-items:flex-end;justify-content:center;
-  z-index:30;animation:fd .2s ease;
-}
-.sh{
-  background:var(--bg);
-  width:100%;max-width:640px;height:92%;
-  border-radius:22px 22px 0 0;
-  display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 -8px 40px rgba(0,0,0,.22);
-  animation:up .3s var(--ease);
-}
-@media(min-width:720px){
-  .ov:not(.full){align-items:center;padding:24px}
-  .ov:not(.full) .sh{height:min(86vh,780px);border-radius:20px;box-shadow:var(--sh-md);border:1px solid var(--bdr)}
-}
-.full .sh{height:100%;border-radius:0;max-width:none}
-.full .sh-h{padding-top:calc(env(safe-area-inset-top) + 10px)}
-.grab{width:36px;height:4px;border-radius:99px;background:var(--t3);opacity:.38;margin:8px auto 0;flex:none}
-.full .grab{display:none}
-.sh-h{
-  flex:none;display:flex;justify-content:space-between;align-items:center;
-  padding:8px 16px 10px;min-height:50px;
-  border-bottom:.5px solid var(--sep);gap:8px;
-}
-.sh-h.pv-h{display:grid;grid-template-columns:72px 1fr 72px;align-items:center}
-.sh-h b{font-size:16.5px;font-weight:700;letter-spacing:-.2px}
-.tbb{
-  border:0;background:none;color:var(--t2);
-  font-size:15px;font-weight:500;
-  padding:6px 4px;min-width:48px;
-  display:inline-flex;align-items:center;gap:3px;
-}
-.tbb:hover{color:var(--tx)}
-.tbb.b{
-  color:#fff;background:var(--bl);
-  padding:6px 15px;border-radius:999px;font-weight:600;
-  justify-content:center;min-width:62px;
-}
-.tbb.b:hover{background:var(--bl-h)}
-.tbb.link{color:var(--bl);font-weight:600}
-.sc{
-  flex:1;overflow:auto;
-  padding:4px 16px calc(28px + env(safe-area-inset-bottom));
-  -webkit-overflow-scrolling:touch;
-}
-#pvc.sc{padding:14px 12px 24px;background:var(--bg)}
-
-/* Form Rows */
-.row{
-  display:flex;align-items:center;gap:12px;
-  min-height:48px;padding:0 14px;
-  border-top:.5px solid var(--sep);
-  width:100%;text-align:left;
-  transition:background-color .15s;
-}
-.row:focus-within{background:var(--card2)}
-.grp>.row:first-child{border-top:0}
-.row label{flex:0 0 7.2em;font-size:14.5px;color:var(--tx);font-weight:500}
-.row input,.row select{
-  flex:1;min-width:0;border:0;background:none;
-  text-align:right;padding:11px 0;outline:0;
-  font-size:16px;color:var(--tx);
-}
-.row input[list]::-webkit-calendar-picker-indicator{display:none!important;opacity:0!important}
-.row input::placeholder,.row textarea::placeholder{color:var(--t3)}
-.row select{
-  -webkit-appearance:none;appearance:none;
-  text-align-last:right;cursor:pointer;
-  padding-right:20px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 0 center;
-}
-.row.ta{display:block;padding:10px 14px}
-.row textarea{width:100%;border:0;background:none;resize:none;outline:0;padding:0;font-size:16px;line-height:1.5}
-.row-seg{padding:9px 14px;display:flex;align-items:center;gap:12px;border-top:.5px solid var(--sep)}
-.grp>.row-seg:first-child{border-top:0}
-.row-seg>label{flex:0 0 5.5em;font-size:14.5px;font-weight:500}
-.seg{
-  flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
-  background:var(--seg-bg);padding:3px;border-radius:10px;gap:3px;
-}
-.seg button{
-  border:0;background:transparent;color:var(--t2);
-  padding:6.5px 6px;border-radius:8px;font-size:13.5px;font-weight:500;
-  display:flex;align-items:center;justify-content:center;gap:4px;
-  white-space:nowrap;
-}
-.seg button.on{
-  background:var(--seg-on);color:var(--seg-on-tx);font-weight:600;
-  box-shadow:var(--seg-on-sh);
-}
-.dy-quick{display:flex;align-items:center;gap:5px;flex:none;margin-right:4px}
-.dy-quick button{
-  border:1px solid var(--sep);background:var(--card2);color:var(--t2);
-  border-radius:7px;padding:3px 8px;font-size:12px;font-weight:500;
-}
-.dy-quick button.on{background:var(--bl-s);color:var(--bl);border-color:transparent;font-weight:600}
-.dy-quick button:hover{background:var(--fill-h)}
-button.row{
-  border:0;border-top:.5px solid var(--sep);background:none;
-  justify-content:center;color:var(--bl);font-weight:600;font-size:15px;gap:6px;
-}
-button.row:hover{background:var(--card2)}
-button.rd{color:var(--rd)}
-button.rd:hover{background:var(--rd-s)}
-
-/* Switch */
-.row input.sw{
-  -webkit-appearance:none;appearance:none;flex:none;
-  margin:0 0 0 auto!important;padding:0;
-  width:48px;height:28px;border-radius:99px;
-  background:var(--fill-h);position:relative;cursor:pointer;
-  transition:background .2s ease;
-}
-.sw::after{
-  content:"";position:absolute;top:2px;left:2px;
-  width:24px;height:24px;border-radius:50%;
-  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.22);
-  transition:transform .22s var(--ease);
-}
-.row input.sw:checked{background:#22c55e}
-.sw:checked::after{transform:translateX(20px)}
-
-/* Photo buttons & thumbnails */
-.p-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;border-top:.5px solid var(--sep)}
-.btn{
-  border:0;border-radius:11px;padding:10px 12px;
-  font-size:14px;font-weight:600;
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-}
-.btn.t{background:var(--bl-s);color:var(--bl)}
-.btn.t:hover{filter:brightness(.96)}
-.btn.t2{background:var(--fill);color:var(--tx)}
-.btn.t2:hover{background:var(--fill-h)}
-#th{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 14px 14px}
-#th:empty{display:none}
-#bth{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.tb{position:relative;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--card2);border:1px solid var(--bdr)}
-.tb img{width:100%;aspect-ratio:1;object-fit:cover;display:block;transition:transform .25s var(--ease)}
-.tb:hover img{transform:scale(1.03)}
-.tb-lb{
-  position:absolute;left:6px;bottom:6px;
-  font-size:11px;font-weight:600;color:#fff;
-  background:rgba(15,23,42,.66);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-  padding:2px 7px;border-radius:6px;
-}
-.img-stage{
-  background:#0f1117;border-radius:16px;overflow:hidden;
-  margin-top:12px;border:1px solid var(--bdr);
-  display:flex;align-items:center;justify-content:center;
-}
-#pi{width:100%;max-height:44vh;object-fit:contain;display:block}
-
-/* Profile card in Settings */
-.prof{
-  display:flex;align-items:center;gap:12px;
-  background:var(--card);border:1px solid var(--bdr);
-  border-radius:var(--r-lg);padding:14px;margin-top:12px;
-  box-shadow:var(--sh-sm);
-}
-.prof-av{
-  width:46px;height:46px;border-radius:14px;
-  background:linear-gradient(135deg,#2579f7 0%,#1251b5 100%);
-  color:#fff;font-size:19px;font-weight:700;
-  display:flex;align-items:center;justify-content:center;flex:none;
-  box-shadow:0 3px 10px rgba(22,104,220,.25);
-}
-.prof-i{min-width:0;flex:1}
-.prof-n{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px}
-.prof-s{font-size:12.5px;color:var(--t2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-/* Preview Modal */
-.sel-w{display:flex;justify-content:center}
-.sel{
-  border:1px solid var(--bdr);background:var(--card);
-  border-radius:10px;padding:6px 28px 6px 14px;
-  font-size:16px;font-weight:600;color:var(--tx);
-  text-align:center;text-align-last:center;
-  -webkit-appearance:none;appearance:none;cursor:pointer;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 9px center;
-  box-shadow:var(--sh-sm);max-width:100%;
-}
-.pv-tip{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  max-width:794px;margin:0 auto 12px;
-  padding:8px 12px;border-radius:10px;
-  background:var(--card);border:1px solid var(--bdr);
-  font-size:12.5px;color:var(--t2);
-}
-.pv-tip button{
-  border:0;background:var(--bl-s);color:var(--bl);
-  padding:4px 10px;border-radius:7px;font-size:12px;font-weight:600;flex:none;
-}
-.pf{
-  flex:none;display:flex;justify-content:space-between;align-items:center;
-  padding:8px 16px calc(8px + env(safe-area-inset-bottom));
-  border-top:.5px solid var(--sep);gap:8px;
-}
-#pvl{
-  color:var(--t2);font-size:13.5px;font-weight:600;
-  background:var(--fill);padding:4px 12px;border-radius:99px;
-}
-.pv-stage{position:relative;margin:0 auto 14px;overflow:hidden}
-.pv-scale{display:inline-block;transform-origin:top left}
-.pgx{
-  width:794px;min-height:1123px;padding:94px;
-  background:#fff;color:#000;
-  box-shadow:0 4px 24px rgba(15,23,42,.12),0 1px 4px rgba(15,23,42,.08);
-  border-radius:4px;
-  margin:0;
-  font-family:var(--f-song);
-}
-.st{border-collapse:separate;border-spacing:0;border-top:var(--bdw,1px) solid #000;border-left:var(--bdw,1px) solid #000;table-layout:fixed;background:#fff;color:#000;font:18.5px/1.35 var(--f-song)}
-.st td{border-right:var(--bdw,1px) solid #000;border-bottom:var(--bdw,1px) solid #000;padding:4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-word}
-.st tr[data-id]{cursor:pointer;transition:background .12s}
-.st tr[data-id]:hover{background:#eff6ff}
-.sum-paper{background:#fff;color:#000;padding:24px;border-radius:6px;box-shadow:0 4px 24px rgba(15,23,42,.12);font-family:var(--f-song)}
-.f-s{font-family:var(--f-song)}
-.f-f{font-family:var(--f-fang)}
-.f-t{font-family:var(--f-tnr)}
-
-/* Toast */
-.toast{
-  position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));
-  transform:translate(-50%,16px);opacity:0;pointer-events:none;
-  background:rgba(15,23,42,.92);color:#fff;
-  padding:9px 18px;border-radius:999px;font-size:13.5px;font-weight:500;
-  box-shadow:0 8px 24px rgba(0,0,0,.22);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-  z-index:99;transition:opacity .22s ease,transform .25s var(--ease);
-  white-space:nowrap;
-}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-@media(prefers-color-scheme:dark){.toast{background:rgba(241,245,249,.94);color:#0f172a}}
-
-@keyframes up{from{transform:translateY(36px);opacity:0}}
-@keyframes fd{from{opacity:0}}
-
-/* Share & Merge Import */
-.sec-acts{display:inline-flex;align-items:center;gap:6px}
-.sec-btn{
-  border:1px solid var(--bdr);background:var(--card);color:var(--tx);
-  height:28px;padding:0 10px;border-radius:99px;
-  font-size:12px;font-weight:600;
-  display:inline-flex;align-items:center;gap:4px;
-  box-shadow:var(--sh-sm);
-}
-.sec-btn:hover{background:var(--card2);border-color:rgba(22,104,220,.25)}
-.sec-btn svg.ic{width:13px;height:13px;color:var(--bl)}
-.pick-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 2px 10px}
-.pick-bar .seg{flex:none;width:156px}
-.pick-all{border:0;background:var(--bl-s);color:var(--bl);padding:5px 11px;border-radius:8px;font-size:12.5px;font-weight:600}
-.pick-item{
-  display:flex;align-items:center;gap:11px;padding:11px 13px;
-  border-top:.5px solid var(--sep);cursor:pointer;user-select:none;
-}
-.pick-item:first-child{border-top:0}
-.pick-item:active{background:var(--fill)}
-.pick-chk{
-  width:20px;height:20px;border-radius:6px;flex:none;
-  border:1.8px solid var(--t3);display:flex;align-items:center;justify-content:center;
-  transition:all .15s;color:#fff;
-}
-.pick-item.on .pick-chk{background:var(--bl);border-color:var(--bl)}
-.pick-chk svg.ic{width:13px;height:13px;stroke-width:2.8;opacity:0}
-.pick-item.on .pick-chk svg.ic{opacity:1}
-.pick-m{flex:1;min-width:0}
-.pick-t{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pick-s{font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.st-tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;flex:none}
-.st-new{background:var(--gn-s);color:var(--gn)}
-.st-dup{background:var(--or-s);color:var(--or)}
-.st-err{background:var(--rd-s);color:var(--rd)}
-.pick-warn{font-size:11.5px;color:var(--rd);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.imp-meta{
-  background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-md);
-  padding:11px 13px;margin:12px 0;font-size:13px;color:var(--t2);line-height:1.5;
-}
-.imp-meta b{color:var(--tx)}
-</style></head><body>
+</head><body>
 
 <nav class="nav">
   <div class="nav-in">
@@ -623,13 +40,13 @@ button.rd:hover{background:var(--rd-s)}
 </nav>
 
 <main class="wrap">
-  <section class="hero">
+  <section class="hero" id="hero">
     <div class="mon-bar">
       <button class="m-step" id="mprev" aria-label="上个月">
         <svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <div class="m-pick">
-        <span class="m-label" id="mlab"><span>2026年12月</span><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+        <span class="m-label" id="mlab"><span></span><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
         <input type="month" id="mon" aria-label="选择月份">
       </div>
       <button class="m-step" id="mnext" aria-label="下个月">
@@ -645,19 +62,19 @@ button.rd:hover{background:var(--rd-s)}
   </section>
 
   <section class="acts">
-    <button id="bv">
+    <button id="bv" aria-label="预览汇总表与申报表">
       <span class="act-ic c1"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
       <b>预览</b><small>汇总·申报</small>
     </button>
-    <button id="bx">
+    <button id="bx" aria-label="导出 Excel 汇总表">
       <span class="act-ic c2"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span>
       <b>Excel</b><small>汇总表</small>
     </button>
-    <button id="bz">
+    <button id="bz" aria-label="导出照片压缩包">
       <span class="act-ic c3"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg></span>
       <b>照片</b><small>压缩包</small>
     </button>
-    <button id="bd">
+    <button id="bd" aria-label="导出 Word 申报表">
       <span class="act-ic c4"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></span>
       <b>申报表</b><small>Word</small>
     </button>
@@ -680,7 +97,7 @@ button.rd:hover{background:var(--rd-s)}
   <div id="list" class="grp"></div>
 </main>
 
-<!-- Preview Overlay -->
+<!-- 预览 -->
 <div id="ovp" class="ov full" hidden><div class="sh">
   <div class="sh-h pv-h">
     <button class="tbb" id="pvb"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>返回</button>
@@ -695,8 +112,8 @@ button.rd:hover{background:var(--rd-s)}
   </div>
 </div></div>
 
-<!-- Edit Record Overlay -->
-<div id="ov" class="ov" hidden><div class="sh">
+<!-- 新增/编辑记录 -->
+<div id="ov" class="ov" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="ed-t">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="cx">取消</button>
@@ -704,7 +121,7 @@ button.rd:hover{background:var(--rd-s)}
     <button class="tbb b" id="ok">保存</button>
   </div>
   <div class="sc">
-    <div class="gh"><span>时间安排</span></div>
+    <div class="gh"><span>时间安排</span><span class="gh-r" id="dur"></span></div>
     <div class="grp">
       <div class="row"><label for="s">开始时间</label><input type="datetime-local" id="s"></div>
       <div class="row"><label for="e">结束时间</label><input type="datetime-local" id="e"></div>
@@ -712,8 +129,8 @@ button.rd:hover{background:var(--rd-s)}
 
     <div class="gh"><span>地点与事由</span></div>
     <div class="grp">
-      <div class="row"><label for="ad">下乡地点</label><input id="ad" placeholder="如：塘村乡"></div>
-      <div class="row ta"><textarea id="rs" rows="3" placeholder="填写具体下乡事由…"></textarea></div>
+      <div class="row"><label for="ad">下乡地点</label><input id="ad" placeholder="如：塘村乡" autocomplete="off" enterkeyhint="next"></div>
+      <div class="row ta"><textarea id="rs" rows="3" placeholder="填写具体下乡事由（必填）…"></textarea></div>
     </div>
 
     <div class="gh"><span>交通方式</span></div>
@@ -727,7 +144,7 @@ button.rd:hover{background:var(--rd-s)}
         </div>
         <select id="md" hidden><option>公车<option>私车<option>公共交通</select>
       </div>
-      <div id="gp"><div class="row"><label for="pl">车牌号</label><input id="pl" list="pls" placeholder="如：赣B12345"><datalist id="pls"></datalist></div></div>
+      <div id="gp"><div class="row"><label for="pl">车牌号</label><input id="pl" list="pls" placeholder="如：赣B12345" autocomplete="off" autocapitalize="characters"><datalist id="pls"></datalist></div></div>
       <div id="gv">
         <div class="row-seg">
           <label>车辆提供者</label>
@@ -737,14 +154,14 @@ button.rd:hover{background:var(--rd-s)}
           </div>
           <select id="pv" hidden><option>否<option>是</select>
         </div>
-        <div class="row"><label for="cp">随行人员</label><input id="cp" placeholder="车辆提供者填写"></div>
+        <div class="row" id="cp-row"><label for="cp">随行人员</label><input id="cp" placeholder="车辆提供者填写" autocomplete="off"></div>
       </div>
     </div>
 
     <div class="gh"><span>补贴与天数</span><span class="gh-r" id="sub-live">小计 ¥0</span></div>
     <div class="grp">
-      <div class="row"><label for="tf">交通补贴（元）</label><input type="number" inputmode="decimal" id="tf" placeholder="0"></div>
-      <div class="row"><label for="ml">伙食补贴（元）</label><input type="number" inputmode="decimal" id="ml" placeholder="0"></div>
+      <div class="row"><label for="tf">交通补贴（元）</label><input type="number" inputmode="decimal" min="0" step="0.01" id="tf" placeholder="0"></div>
+      <div class="row"><label for="ml">伙食补贴（元）</label><input type="number" inputmode="decimal" min="0" step="0.01" id="ml" placeholder="0"></div>
       <div class="row">
         <label for="dy" style="flex:0 0 5em">下乡天数</label>
         <div class="dy-quick" id="dyq">
@@ -752,7 +169,7 @@ button.rd:hover{background:var(--rd-s)}
           <button type="button" data-d="1">1</button>
           <button type="button" data-d="2">2</button>
         </div>
-        <input type="number" inputmode="decimal" step="0.5" id="dy" placeholder="0">
+        <input type="number" inputmode="decimal" min="0" step="0.5" id="dy" placeholder="0">
       </div>
     </div>
 
@@ -762,7 +179,7 @@ button.rd:hover{background:var(--rd-s)}
       <div class="row ta"><textarea id="ot" rows="2" placeholder="其他事项说明（显示在补助审批表，选填）"></textarea></div>
     </div>
 
-    <div class="gh"><span>公车里程 / 加油照片</span></div>
+    <div class="gh"><span>公车里程 / 加油照片</span><span class="gh-r" id="ph-cnt"></span></div>
     <div class="grp">
       <div class="row-seg">
         <label>照片类型</label>
@@ -797,8 +214,8 @@ button.rd:hover{background:var(--rd-s)}
   </div>
 </div></div>
 
-<!-- Settings Overlay -->
-<div id="ov2" class="ov" hidden><div class="sh">
+<!-- 设置 -->
+<div id="ov2" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="cx2">取消</button>
@@ -806,6 +223,10 @@ button.rd:hover{background:var(--rd-s)}
     <button class="tbb b" id="ok2">完成</button>
   </div>
   <div class="sc">
+    <div class="tip-bar" id="welcome" hidden>
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span>欢迎使用！请先填写姓名与单位，导出的汇总表和申报表会自动带上这些信息。</span>
+    </div>
     <div class="prof">
       <div class="prof-av" id="pav">记</div>
       <div class="prof-i">
@@ -816,16 +237,16 @@ button.rd:hover{background:var(--rd-s)}
 
     <div class="gh"><span>个人信息</span></div>
     <div class="grp">
-      <div class="row"><label for="nm">姓名</label><input id="nm" placeholder="必填，用于导出表格"></div>
-      <div class="row"><label for="og">单位名称</label><input id="og" placeholder="默认：土地综合整治公司"></div>
+      <div class="row"><label for="nm">姓名</label><input id="nm" placeholder="必填，用于导出表格" autocomplete="name"></div>
+      <div class="row"><label for="og">单位名称</label><input id="og" placeholder="默认：土地综合整治公司" autocomplete="organization"></div>
       <div class="row"><label for="rl">职级</label><select id="rl"><option>普通员工<option>科室负责人<option>领导班子成员</select></div>
-      <div class="row" id="jb-row"><label for="jb">职务</label><input id="jb" placeholder="领导班子成员填写"></div>
+      <div class="row" id="jb-row"><label for="jb">职务</label><input id="jb" placeholder="领导班子成员填写" autocomplete="off"></div>
     </div>
     <div class="gf">职级决定导出哪些申报表及审批栏名称；职务用于领导班子成员报备表。</div>
 
     <div class="gh"><span>地址定位服务</span></div>
     <div class="grp">
-      <div class="row"><label for="ky">高德 Key</label><input id="ky" placeholder="可选，未填使用默认服务"></div>
+      <div class="row"><label for="ky">高德 Key</label><input id="ky" placeholder="可选，未填使用默认服务" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
     </div>
     <div class="gf">填写高德“Web服务”Key 后，照片水印可自动解析更准确的中文街道地址。</div>
 
@@ -841,13 +262,13 @@ button.rd:hover{background:var(--rd-s)}
       </button>
     </div>
     <div class="gf">备份仅含文字记录与配置，照片请使用主界面的“照片”按钮按月打包导出。</div>
-    <div class="gf" style="text-align:center;color:var(--t3);margin-top:16px">版本：v9</div>
-    <input type="file" id="fi" accept=".json" hidden>
+    <input type="file" id="fi" accept=".json,application/json" hidden>
+    <div class="ver" id="ver"></div>
   </div>
 </div></div>
 
-<!-- Single Photo Edit Overlay -->
-<div id="ov3" class="ov" hidden><div class="sh">
+<!-- 单张照片编辑 -->
+<div id="ov3" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="pc">取消</button>
@@ -891,8 +312,8 @@ button.rd:hover{background:var(--rd-s)}
   </div>
 </div></div>
 
-<!-- Batch Import Overlay -->
-<div id="ov4" class="ov" hidden><div class="sh">
+<!-- 批量导入照片 -->
+<div id="ov4" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="bc">取消</button>
@@ -916,12 +337,12 @@ button.rd:hover{background:var(--rd-s)}
         </button>
       </div>
     </div>
-    <div class="gf">所有照片的类型都是导入前选择的类型；时间取每张照片自己的拍摄时间。导入后可点开单张修改类型、时间和地址。</div>
+    <div class="gf">所有照片的类型都是导入前选择的类型；时间与坐标优先读取照片自带的拍摄信息（EXIF）。导入后可点开单张修改类型、时间和地址。</div>
   </div>
 </div></div>
 
-<!-- Share Select Overlay -->
-<div id="ov-sh" class="ov" hidden><div class="sh">
+<!-- 批量选择分享 -->
+<div id="ov-sh" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="sh-c">取消</button>
@@ -931,7 +352,7 @@ button.rd:hover{background:var(--rd-s)}
   <div class="sc">
     <div class="pick-bar">
       <div class="seg" id="sh-scope">
-        <button type="button" class="on" data-v="month">当前月</button>
+        <button type="button" data-v="month">当前月</button>
         <button type="button" data-v="all">全部记录</button>
       </div>
       <button type="button" class="pick-all" id="sh-all">全选</button>
@@ -941,8 +362,8 @@ button.rd:hover{background:var(--rd-s)}
   </div>
 </div></div>
 
-<!-- Merge Import Overlay -->
-<div id="ov-im" class="ov" hidden><div class="sh">
+<!-- 导入合并 -->
+<div id="ov-im" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="im-c">取消</button>
@@ -956,7 +377,7 @@ button.rd:hover{background:var(--rd-s)}
       <div class="row-seg" id="im-dup-row">
         <label>冲突记录</label>
         <div class="seg" id="im-dup">
-          <button type="button" class="on" data-v="skip">跳过冲突</button>
+          <button type="button" data-v="skip">跳过冲突</button>
           <button type="button" data-v="overwrite">覆盖冲突</button>
         </div>
       </div>
@@ -968,630 +389,14 @@ button.rd:hover{background:var(--rd-s)}
   </div>
 </div></div>
 
+<!-- 对话框 -->
+<div id="dlg" class="dlg-ov" hidden><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-m">
+  <div class="dlg-b"><h3 id="dlg-t"></h3><p id="dlg-m"></p></div>
+  <div class="dlg-f"><button type="button" id="dlg-c" class="dlg-btn">取消</button><button type="button" id="dlg-o" class="dlg-btn pri">确定</button></div>
+</div></div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-<script src="jszip.min.js"></script>
-<script>
-const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
-const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-let recs=ld('recs',[]),cfg=ld('cfg',{name:'',org:'土地综合整治公司'}),cur=null,curId=0,ph=null;
-const save=()=>{localStorage.setItem('recs',JSON.stringify(recs));localStorage.setItem('cfg',JSON.stringify(cfg))};
-const esc=s=>String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const today=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const cn=s=>{const d=new Date(s);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日${d.getHours()}时${pad(d.getMinutes())}分`};
-const wkDay=s=>new Date(s).getDay();
-const wk=s=>'日一二三四五六'[wkDay(s)];
-const sub=r=>(+r.tf||0)+(+r.ml||0);
-const fmtN=n=>{const v=Math.round(n*100)/100;return Number.isInteger(v)?String(v):String(v)};
-const inMonth=()=>recs.filter(r=>r.s.slice(0,7)===$('#mon').value).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
-const F=['s','e','ad','rs','md','pl','pv','cp','tf','ml','dy','nt','ot'];
-
-let _tt=0;
-function toast(msg){
-  const el=$('#toast');el.textContent=msg;el.classList.add('show');
-  clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),2000);
-}
-
-/* Segmented control binding helper */
-function bindSeg(segId,selId,onCh){
-  const seg=$(segId),sel=$(selId);
-  const sync=()=>{seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===sel.value))};
-  seg.onclick=e=>{
-    const b=e.target.closest('button[data-v]');if(!b)return;
-    sel.value=b.dataset.v;sync();
-    sel.dispatchEvent(new Event('change'));
-    if(onCh)onCh(sel.value);
-  };
-  return sync;
-}
-const syncMd=bindSeg('#seg-md','#md');
-const syncPv=bindSeg('#seg-pv','#pv');
-const syncTy=bindSeg('#seg-ty','#ty');
-const syncPty=bindSeg('#seg-pty','#pty');
-
-function syncLiveSub(){
-  const v=(+$('#tf').value||0)+(+$('#ml').value||0);
-  $('#sub-live').textContent=`小计 ¥${fmtN(v)}`;
-  const dv=$('#dy').value.trim();
-  $('#dyq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===dv));
-}
-$('#dyq').onclick=e=>{
-  const b=e.target.closest('button[data-d]');if(!b)return;
-  $('#dy').value=b.dataset.d;syncLiveSub();
-};
-$('#tf').oninput=$('#ml').oninput=$('#dy').oninput=syncLiveSub;
-
-function syncMonLabel(){
-  const v=$('#mon').value||today().slice(0,7);
-  const [y,m]=v.split('-');
-  $('#mlab span').textContent=`${y}年${+m}月`;
-}
-function stepMonth(delta){
-  const [y,m]=($('#mon').value||today().slice(0,7)).split('-').map(Number);
-  const d=new Date(y,m-1+delta,1);
-  $('#mon').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
-  render();
-}
-function syncHeader(){
-  const parts=[cfg.name,cfg.org].filter(Boolean);
-  $('#subhd').textContent=parts.length?parts.join(' · '):'外勤台账与报销助手';
-}
-function syncProf(){
-  const nm=$('#nm').value.trim(),og=$('#og').value.trim()||'土地综合整治公司',rl=$('#rl').value;
-  $('#pav').textContent=nm?nm.slice(-1):'记';
-  $('#pnm').textContent=nm||'未设置姓名';
-  $('#prl').textContent=rl;
-  $('#pog').textContent=og;
-  $('#jb-row').hidden=rl!='领导班子成员';
-}
-function mdCls(m){return m=='公车'?'m-gov':m=='私车'?'m-pri':'m-pub'}
-
-let phCounts={};
-async function refreshPhCounts(){
-  try{
-    const all=await phAll(),m={};
-    all.forEach(p=>{m[p.rid]=(m[p.rid]||0)+1});
-    phCounts=m;
-    document.querySelectorAll('.c[data-id]').forEach(el=>{
-      const cnt=phCounts[el.dataset.id]||0;
-      let b=el.querySelector('.meta-ph');
-      if(cnt){
-        if(!b){b=document.createElement('span');b.className='meta-ph';el.querySelector('.meta').appendChild(b)}
-        b.innerHTML=`<svg class="ic" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>${cnt}`;
-      }else if(b)b.remove();
-    });
-  }catch(e){}
-}
-
-function render(){
-  syncHeader();syncMonLabel();
-  const rs=inMonth();
-  const totAmt=rs.reduce((a,r)=>a+sub(r),0);
-  const totDay=rs.reduce((a,r)=>a+(+r.dy||0),0);
-  $('#k-cnt').innerHTML=`${rs.length}<small>次</small>`;
-  $('#k-day').innerHTML=`${fmtN(totDay)}<small>天</small>`;
-  $('#k-amt').innerHTML=`<small>¥</small>${fmtN(totAmt)}`;
-  const dyM={'公车':0,'私车':0,'公共交通':0};
-  rs.forEach(r=>{if(dyM[r.md]!=null)dyM[r.md]+=(+r.dy||0)});
-  const kSub=$('#k-sub');
-  const subItems=[
-    ['公车','c-gov',dyM['公车']],
-    ['私车','c-pri',dyM['私车']],
-    ['公共交通','c-pub',dyM['公共交通']]
-  ].filter(x=>x[2]>0);
-  if(subItems.length){
-    kSub.hidden=false;
-    kSub.innerHTML=subItems.map(([k,c,v])=>`<span><i class="${c}"></i>${k} ${fmtN(v)}天</span>`).join('');
-  }else kSub.hidden=true;
-
-  $('#sum').textContent=rs.length?`共 ${rs.length} 条记录`:'暂无记录';
-  if(!rs.length){
-    $('#list').innerHTML=`<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.2-6.5-11a6.5 6.5 0 1 1 13 0c0 5.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></div><h3>本月暂无下乡记录</h3><p>点击下方按钮或右上角新增，随时记录行程、补贴与水印照片</p><button class="ibtn pri" id="add-empty"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新增一条记录</button></div>`;
-    $('#add-empty').onclick=()=>edit();
-    return;
-  }
-  $('#list').innerHTML=rs.map(r=>{
-    const amt=sub(r),dy=+r.dy||0,wd=wkDay(r.s),isWknd=wd===0||wd===6;
-    const title=r.ad?esc(r.ad):esc(r.rs);
-    const desc=r.ad?esc(r.rs):(r.nt?esc(r.nt):'');
-    const timeStr=r.s.slice(0,10)===r.e.slice(0,10)?`${r.s.slice(11)}–${r.e.slice(11)}`:`跨天 ${+r.s.slice(8,10)}–${+r.e.slice(8,10)}日`;
-    const pc=phCounts[r.id]||0;
-    return `<div class="c" data-id="${r.id}">
-      <div class="d${isWknd?' wknd':''}"><b>${+r.s.slice(8,10)}</b><small>周${wk(r.s)}</small></div>
-      <div class="m">
-        <div class="loc">${title}</div>
-        ${desc?`<div class="t2">${desc}</div>`:''}
-        <div class="meta">
-          <span class="tag ${mdCls(r.md)}">${r.md}</span>
-          ${r.pl?`<span class="plate">${esc(r.pl)}</span>`:''}
-          <span class="meta-txt">${timeStr}</span>
-          ${pc?`<span class="meta-ph"><svg class="ic" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>${pc}</span>`:''}
-        </div>
-      </div>
-      <div class="a">
-        <div class="amt"><b class="${amt?'':'zero'}">¥${fmtN(amt)}</b><small>${dy?fmtN(dy)+' 天':'—'}</small></div>
-        <svg class="ic chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-      </div>
-    </div>`;
-  }).join('');
-  refreshPhCounts();
-}
-
-function togg(){
-  const m=$('#md').value;
-  $('#gp').hidden=m=='公共交通';
-  $('#gv').hidden=m!='私车';
-  syncMd();syncPv();
-}
-function edit(r){
-  cur=r||null;curId=r?r.id:Date.now();const l=recs[recs.length-1]||{};
-  const d=r||{s:today()+'T08:30',e:today()+'T17:30',md:l.md||'公车',pl:l.pl||'',pv:'否'};
-  F.forEach(k=>$('#'+k).value=d[k]??'');
-  $('#ed-t').textContent=r?'编辑下乡记录':'新增下乡记录';
-  $('#del-box').hidden=!r;
-  togg();syncTy();syncLiveSub();
-  $('#pls').innerHTML=[...new Set(recs.map(x=>x.pl).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
-  $('#ov').hidden=false;thumbs();
-}
-function cfgOpen(){
-  $('#nm').value=cfg.name;$('#og').value=cfg.org;$('#ky').value=cfg.key||'';
-  $('#rl').value=cfg.rl||'普通员工';$('#jb').value=cfg.jb||'';
-  syncProf();$('#ov2').hidden=false;
-}
-async function out(f){
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name=='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
-}
-async function exp(){
-  if(!window.ExcelJS)return alert('Excel 组件未加载，请联网后重试');
-  if(!cfg.name)return alert('请先在“设置”里填写姓名');
-  const rs=inMonth();if(!rs.length)return alert('该月份没有记录');
-  const mm=+$('#mon').value.slice(5),n=rs.length,t=3+n;
-  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Sheet1');
-  ws.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'2:2'};
-  [6.1,9.3,35.4,29,11.3,14.4,13,26.1,11.4,11.3,10.9,18.9,19].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  const T='Times New Roman',S='宋体',FS='仿宋';
-  const put=(a,v,f,sz=14)=>{const c=ws.getCell(a);c.value=v;c.font={name:f,size:sz}};
-  ws.mergeCells('A1:M1');put('A1',`${cfg.org}${mm}月份下乡汇总表`,S,24);ws.getRow(1).height=40;
-  ['序号','姓名','下乡起止时间','具体事由','交通方式\n（公共交通、私车、公车）','车牌号\n（私车、公车填写）','是否\n车辆提供者','随行人员\n（车辆提供者填写）','交通补贴\n/元','伙食补贴\n/元','补贴小计\n/元','天数','备注']
-    .forEach((h,i)=>put(String.fromCharCode(65+i)+'2',h,T));
-  ws.getRow(2).height=75;
-  const dy={'私车':0,'公车':0,'公共交通':0};
-  rs.forEach((r,i)=>{const k=3+i,pub=r.md=='公共交通';
-    if(!i){put('A'+k,1,T);put('B'+k,cfg.name,FS)}
-    put('C'+k,`${cn(r.s)}至\n${cn(r.e)}`,T);put('D'+k,r.rs,FS);put('E'+k,r.md,FS);
-    put('F'+k,pub?'':r.pl,S);put('G'+k,pub?'':r.md=='公车'?'否':r.pv,S);put('H'+k,r.cp,FS);
-    put('I'+k,+r.tf||0,T);put('J'+k,+r.ml||0,T);
-    put('K'+k,{formula:`SUM(I${k}:J${k})`,result:sub(r)},T);
-    put('L'+k,+r.dy||0,T);put('M'+k,r.nt,S);
-    dy[r.md]+=(+r.dy||0);
-    ws.getRow(k).height=Math.max(2,Math.ceil(r.rs.length/14),Math.ceil((r.nt||'').length/9))*18.75;
-  });
-  if(n>1)ws.mergeCells(`B3:B${2+n}`);
-  ws.mergeCells(`C${t}:H${t}`);put('C'+t,'小计',T);
-  const sm={I:rs.reduce((a,r)=>a+(+r.tf||0),0),J:rs.reduce((a,r)=>a+(+r.ml||0),0),K:rs.reduce((a,r)=>a+sub(r),0)};
-  ['I','J','K'].forEach(c=>put(c+t,{formula:`SUM(${c}3:${c}${t-1})`,result:sm[c]},T));
-  put('L'+t,`私车：${dy['私车']}天，\n公车：${dy['公车']}天，\n公共交通：${dy['公共交通']}天。`,FS);ws.getRow(t).height=78;
-  ws.mergeCells(`A${t+1}:M${t+7}`);
-  put('A'+(t+1),'汇总人签字：'+' '.repeat(46)+'公司分管领导签字：'+' '.repeat(39)+'单位负责人签字：',T);
-  for(let i=1;i<=7;i++)ws.getRow(t+i).height=15;
-  ws.mergeCells(`A${t+8}:M${t+8}`);
-  put('A'+(t+8),'备注：使用或乘坐公车不享受交通补贴，使用或乘坐私车交通补贴统一补贴给车辆提供者。',FS,16);ws.getRow(t+8).height=20.25;
-  const bd={style:'thin'};
-  for(let r=1;r<=t+8;r++)for(let c=1;c<=13;c++){const x=ws.getCell(r,c);
-    x.alignment={horizontal:'center',vertical:'middle',wrapText:true};
-    if(r>=2&&r<=t+7)x.border={top:bd,left:bd,bottom:bd,right:bd};}
-  const buf=await wb.xlsx.writeBuffer();
-  out(new File([buf],`${cfg.name}${mm}月份下乡汇总表.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  toast('已生成 Excel 汇总表');
-}
-
-$('#mon').value=today().slice(0,7);$('#mon').onchange=render;$('#md').onchange=togg;
-$('#mprev').onclick=()=>stepMonth(-1);$('#mnext').onclick=()=>stepMonth(1);
-$('#nm').oninput=$('#og').oninput=$('#rl').onchange=syncProf;
-$('#add').onclick=()=>edit();$('#bx').onclick=exp;$('#bs').onclick=cfgOpen;
-$('#list').onclick=e=>{const c=e.target.closest('.c');if(c)edit(recs.find(r=>r.id==c.dataset.id))};
-$('#cx').onclick=async()=>{$('#ov').hidden=true;if(!cur)for(const p of await phAll())if(p.rid==curId)phDel(p.id);refreshPhCounts()};
-$('#cx2').onclick=()=>$('#ov2').hidden=true;
-$('#ok').onclick=()=>{
-  const o={};F.forEach(k=>o[k]=$('#'+k).value.trim());
-  if(!o.s||!o.e||!o.rs)return alert('请填写起止时间和具体事由');
-  if(o.e<=o.s)return alert('结束时间须晚于开始时间');
-  const cf=findConflicts(o,recs,cur?cur.id:null,false);
-  if(cf.byTime.length)return alert(`时间段与已有记录冲突：${fmtRange(cf.byTime[0])}（${cf.byTime[0].ad||cf.byTime[0].rs}），请调整起止时间`);
-  if(o.md=='公共交通')o.pl='';
-  if(o.md!='私车'){o.pv='否';o.cp=''}
-  if(cur)Object.assign(cur,o);else recs.push({id:curId,...o});
-  save();$('#ov').hidden=true;render();toast(cur?'记录已更新':'已保存新记录');
-};
-$('#del').onclick=()=>{
-  if(cur&&confirm('确定删除这条记录？')){
-    recs=recs.filter(r=>r!==cur);
-    phAll().then(a=>a.filter(p=>p.rid==cur.id).forEach(p=>phDel(p.id))).then(refreshPhCounts);
-    save();$('#ov').hidden=true;render();toast('已删除记录');
-  }
-};
-$('#ok2').onclick=()=>{
-  cfg.name=$('#nm').value.trim();cfg.org=$('#og').value.trim()||'土地综合整治公司';
-  cfg.key=$('#ky').value.trim();cfg.rl=$('#rl').value;cfg.jb=$('#jb').value.trim();
-  save();$('#ov2').hidden=true;render();toast('设置已保存');
-};
-$('#bk').onclick=()=>{out(new File([JSON.stringify({recs,cfg})],`下乡记录备份-${today()}.json`,{type:'application/json'}));toast('已导出备份文件')};
-$('#rt').onclick=()=>$('#fi').click();
-$('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.recs))throw 0;
-    if(confirm('恢复备份会覆盖当前所有记录，确定吗？')){recs=d.recs;cfg=d.cfg||cfg;save();$('#ov2').hidden=true;render();toast('已恢复备份数据')}
-  }catch(x){alert('备份文件无法识别')}e.target.value=''};
-
-['#ov2','#ov3','#ov4'].forEach(sel=>{$(sel).onclick=e=>{if(e.target===$(sel))$(sel).hidden=true}});
-
-const db=new Promise((ok,no)=>{const q=indexedDB.open('xx',1);q.onupgradeneeded=()=>q.result.createObjectStore('ph',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=no});
-const tx=async(m,f)=>{const d=await db;return new Promise((ok,no)=>{const r=f(d.transaction('ph',m).objectStore('ph'));r.onsuccess=()=>ok(r.result);r.onerror=no})};
-const phAll=()=>tx('readonly',s=>s.getAll()),phPut=p=>tx('readwrite',s=>s.put(p)),phDel=id=>tx('readwrite',s=>s.delete(id));
-const loadImg=b=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{URL.revokeObjectURL(i.src);ok(i)};i.onerror=no;i.src=URL.createObjectURL(b)});
-const jpg=(c,q)=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
-async function shrink(f){const i=await loadImg(f),k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');
-  c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return jpg(c,.85)}
-async function wm(p){if(p.nowm)return p.blob;const i=await loadImg(p.blob),c=document.createElement('canvas');c.width=i.width;c.height=i.height;
-  const x=c.getContext('2d');x.drawImage(i,0,0);
-  const fs=Math.max(16,Math.round(Math.min(c.width,c.height)/40)),lh=fs*1.5,pd=fs*.75,mg=fs*.9,lw=4*fs,vx=lw+fs*.7;
-  x.font=`500 ${fs}px -apple-system,"PingFang SC",sans-serif`;x.textBaseline='middle';
-  const maxV=c.width*.9-2*mg-2*pd-vx,wrap=s=>{const o=[];let l='';for(const ch of s){if(x.measureText(l+ch).width>maxV){o.push(l);l=ch}else l+=ch}if(l)o.push(l);return o};
-  const R=[['拍摄时间',[p.time.replace(/-/g,'.').replace('T',' ')]]];
-  if(p.addr)R.push(['地点',wrap(p.addr)]);
-  if(p.lat!=null)R.push(['经度',[`${Math.abs(p.lng).toFixed(6)}°${p.lng<0?'W':'E'}`]],['纬度',[`${Math.abs(p.lat).toFixed(6)}°${p.lat<0?'S':'N'}`]]);
-  const n=R.reduce((a,r)=>a+r[1].length,0),vw=Math.max(...R.flatMap(r=>r[1].map(l=>x.measureText(l).width))),w=2*pd+vx+vw,h=n*lh+2*pd,bx=mg,by=c.height-mg-h,r=fs*.5;
-  x.beginPath();x.moveTo(bx+r,by);x.arcTo(bx+w,by,bx+w,by+h,r);x.arcTo(bx+w,by+h,bx,by+h,r);x.arcTo(bx,by+h,bx,by,r);x.arcTo(bx,by,bx+w,by,r);x.closePath();
-  x.fillStyle='rgba(255,255,255,.42)';x.fill();x.fillStyle='#111';let y=by+pd+lh/2;
-  R.forEach(([k,L])=>{const s=k.split('');s.forEach((ch,j)=>x.fillText(ch,bx+pd+(s.length>1?j*(lw-fs)/(s.length-1):0),y));
-    x.fillText(':',bx+pd+lw+fs*.1,y);L.forEach((l,j)=>x.fillText(l,bx+pd+vx,y+j*lh));y+=L.length*lh});
-  return jpg(c,.88)}
-const geo=()=>new Promise(ok=>navigator.geolocation?navigator.geolocation.getCurrentPosition(q=>ok({lat:q.coords.latitude,lng:q.coords.longitude}),()=>ok(null),{enableHighAccuracy:true,timeout:10000}):ok(null));
-function g2(lat,lng){const a=6378245,ee=0.00669342162296594323,P=Math.PI,S=Math.sin,x=lng-105,y=lat-35;
-  let dl=-100+2*x+3*y+.2*y*y+.1*x*y+.2*Math.sqrt(Math.abs(x));dl+=(20*S(6*x*P)+20*S(2*x*P))*2/3+(20*S(y*P)+40*S(y/3*P))*2/3+(160*S(y/12*P)+320*S(y*P/30))*2/3;
-  let dg=300+x+2*y+.1*x*x+.1*x*y+.1*Math.sqrt(Math.abs(x));dg+=(20*S(6*x*P)+20*S(2*x*P))*2/3+(20*S(x*P)+40*S(x/3*P))*2/3+(150*S(x/12*P)+300*S(x/30*P))*2/3;
-  const rl=lat/180*P;let m=S(rl);m=1-ee*m*m;const sm=Math.sqrt(m);
-  return[lat+dl*180/(a*(1-ee)/(m*sm)*P),lng+dg*180/(a/sm*Math.cos(rl)*P)]}
-async function rev(lat,lng){try{
-  if(cfg.key){const[a,b]=g2(lat,lng),j=await(await fetch(`https://restapi.amap.com/v3/geocode/regeo?key=${cfg.key}&location=${b.toFixed(6)},${a.toFixed(6)}`)).json();
-    const s=j.regeocode&&j.regeocode.formatted_address;return typeof s=='string'?s:''}
-  const j=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=zh&lat=${lat}&lon=${lng}`)).json();
-  return(j.display_name||'').split(/,\s*/).filter(s=>!/^\d+$/.test(s)&&s!='中国').reverse().join('')}catch(e){return''}}
-let tk=0;
-async function thumbs(){
-  const my=++tk,a=(await phAll()).filter(p=>p.rid==curId).sort((u,v)=>u.time<v.time?-1:u.time>v.time?1:u.id-v.id),f=document.createDocumentFragment();
-  for(const p of a){
-    const d=document.createElement('div'),i=new Image(),lb=document.createElement('span');
-    d.className='tb';i.src=URL.createObjectURL(await wm(p));
-    lb.className='tb-lb';lb.textContent=p.type;
-    d.append(i,lb);d.onclick=()=>pv(p);f.append(d);
-  }
-  if(my==tk)$('#th').replaceChildren(f);
-}
-function pv(p){
-  ph=p;$('#pty').value=p.type;syncPty();$('#pt').value=p.time;$('#pa').value=p.addr;
-  $('#pd-box').hidden=!p.saved;$('#gw').hidden=!p.alb;$('#wsw').checked=!p.nowm;$('#wmf').hidden=!!p.nowm;
-  prev();$('#ov3').hidden=false;
-}
-async function prev(){ph.type=$('#pty').value;ph.time=$('#pt').value||ph.time;ph.addr=$('#pa').value.trim();$('#pi').src=URL.createObjectURL(await wm(ph))}
-async function fill(){const p=ph;if(p.lat==null){const g=await geo();if(!g)return alert('无法获取定位，请检查定位权限，或手动填写地址');p.lat=g.lat;p.lng=g.lng}
-  $('#pa').value='定位中…';await prev();const a=await rev(p.lat,p.lng);if(a&&ph===p){$('#pa').value=a;await prev()}}
-async function pick(f,cam){if(!f)return;const d=cam?new Date():new Date(f.lastModified||Date.now());
-  pv({id:Date.now(),rid:curId,type:$('#ty').value,blob:await shrink(f),time:`${today(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`,addr:'',lat:null,lng:null,alb:!cam,nowm:!cam&&!!cfg.nw,orig:cam?null:f});if(cam)fill()}
-async function zipOut(){if(!window.JSZip)return alert('组件未加载，请联网后重试');
-  const rs=inMonth(),all=await phAll(),mm=+$('#mon').value.slice(5),z=new JSZip(),dir=z.folder(`${cfg.name}${mm}月份下乡照片`),days={};let n=0;
-  rs.forEach(r=>all.filter(p=>p.rid==r.id).forEach(p=>(days[r.s.slice(0,10)]??=[]).push({...p,per:+r.s.slice(11,13)<12?'上午':'下午'})));
-  for(const d in days){const g={};days[d].sort((u,v)=>u.time<v.time?-1:u.time>v.time?1:u.id-v.id).forEach(p=>(g[p.type]??=[]).push(p));
-    for(const k in g){const a=g[k],u=k!='加油'&&a.length>1&&new Set(a.map(p=>p.per)).size==a.length;
-      for(const[i,p]of a.entries()){dir.file(`${d}_${u?p.per+k:k+(a.length>1?i+1:'')}.${p.nowm?(p.ext||'jpg'):'jpg'}`,await wm(p));n++}}}
-  if(!n)return alert('该月份没有照片');
-  out(new File([await z.generateAsync({type:'blob'})],`${cfg.name}${mm}月份下乡照片.zip`,{type:'application/zip'}));
-  toast(`已打包 ${n} 张照片`);
-}
-$('#cam').onclick=()=>$('#fc').click();$('#alb').onclick=()=>$('#fa').click();
-$('#fc').onchange=e=>{pick(e.target.files[0],1);e.target.value=''};
-$('#fa').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bOpen(fs)};
-let bf=[],bl=null;
-function bOpen(fs){
-  bf=fs;bl=null;$('#bty').textContent=$('#ty').value;$('#bsw').checked=!cfg.nw;$('#bwf').hidden=!!cfg.nw;$('#bad').value='';
-  $('#bt').textContent=`导入 ${fs.length} 张照片`;
-  $('#bth').innerHTML=fs.slice(0,9).map((f,i)=>`<div class="tb"><img data-i="${i}"></div>`).join('')+(fs.length>9?`<div class="tb" style="display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--t2)">…共 ${fs.length} 张</div>`:'');
-  $('#bth').querySelectorAll('img').forEach(i=>i.src=URL.createObjectURL(bf[i.dataset.i]));$('#ov4').hidden=false;
-}
-$('#bsw').onchange=()=>{cfg.nw=!$('#bsw').checked;save();$('#bwf').hidden=cfg.nw};
-$('#bc').onclick=()=>$('#ov4').hidden=true;
-$('#bg').onclick=async()=>{const g=await geo();if(!g)return alert('无法获取定位，请检查定位权限，或手动填写地址');bl=g;$('#bad').value='定位中…';$('#bad').value=await rev(g.lat,g.lng)||'定位中…'};
-$('#bo').onclick=async()=>{const b=$('#bo'),nw=!!cfg.nw,ad=nw?'':$('#bad').value.trim(),ty=$('#ty').value;b.disabled=true;let k=0;
-  try{for(const f of bf){b.textContent=`${++k}/${bf.length}`;const d=new Date(f.lastModified||Date.now());
-    await phPut({id:Date.now()+k,rid:curId,type:ty,blob:nw?f:await shrink(f),time:`${today(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`,addr:ad,lat:nw||!bl?null:bl.lat,lng:nw||!bl?null:bl.lng,alb:1,nowm:nw,ext:nw?(({'image/png':'png','image/webp':'webp','image/heic':'heic'})[f.type]||'jpg'):'jpg',saved:1})}}
-  catch(e){alert('部分照片导入失败，请重试')}
-  b.disabled=false;b.textContent='导入';$('#ov4').hidden=true;thumbs();refreshPhCounts();toast(`已导入 ${k} 张照片`)};
-$('#pt').onchange=$('#pa').onchange=prev;$('#pg').onclick=fill;$('#pty').onchange=prev;$('#bz').onclick=zipOut;
-$('#pc').onclick=()=>$('#ov3').hidden=true;
-$('#wsw').onchange=()=>{ph.nowm=!$('#wsw').checked;cfg.nw=ph.nowm;save();$('#wmf').hidden=ph.nowm;prev()};
-$('#po').onclick=async()=>{await prev();if(ph.orig){if(ph.nowm){ph.blob=ph.orig;ph.ext=({'image/png':'png','image/webp':'webp','image/heic':'heic'})[ph.orig.type]||'jpg'}delete ph.orig}ph.saved=1;await phPut(ph);$('#ov3').hidden=true;thumbs();refreshPhCounts();toast('照片已保存')};
-$('#pd').onclick=async()=>{if(confirm('删除这张照片？')){await phDel(ph.id);$('#ov3').hidden=true;thumbs();refreshPhCounts();toast('照片已删除')}};
-
-/*F1*/
-const X=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-let para=(s,o={})=>`<w:p><w:pPr>${o.pb?'<w:pageBreakBefore/>':''}<w:spacing w:before="0" w:after="${o.a||0}" w:line="360" w:lineRule="auto"/><w:jc w:val="${o.j||'left'}"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="宋体" w:hAnsi="宋体" w:eastAsia="宋体"/>${o.b?'<w:b/>':''}<w:sz w:val="${o.s||24}"/></w:rPr><w:t xml:space="preserve">${X(s)}</w:t></w:r></w:p>`;
-let tc=(w,L,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.sp?`<w:gridSpan w:val="${o.sp}"/>`:''}${o.vm?`<w:vMerge${o.vm=='r'?' w:val="restart"':''}/>`:''}<w:vAlign w:val="center"/></w:tcPr>${[].concat(L).map(l=>para(l,{j:o.j||'center'})).join('')}</w:tc>`;
-let tr=(h,c)=>`<w:tr><w:trPr><w:trHeight w:val="${h}" w:hRule="atLeast"/></w:trPr>${c}</w:tr>`;
-let tbl=(g,rows)=>`<w:tbl><w:tblPr><w:tblW w:w="${g.reduce((a,b)=>a+b)}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="6" w:space="0" w:color="000000"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${g.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
-const ck=b=>b?'☑':'☐',tm=s=>{const d=new Date(s);return `${d.getHours()}时${pad(d.getMinutes())}分`},dt=s=>{const d=new Date(s);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`};
-const G1=[1600,2900,1700,2872],G3=[1800,2400,1800,3072];
-const formA=(r,i)=>para('附件1',{s:21,pb:i>0})+para('土地综合整治公司下乡申请表',{j:'center',s:36,b:1,a:200})+tbl(G1,
-  tr(560,tc(1600,'申请人')+tc(2900,cfg.name)+tc(1700,'申请时间')+tc(2872,dt(r.s)))+
-  tr(560,tc(1600,'下乡地点')+tc(2900,r.ad)+tc(1700,'公里数')+tc(2872,''))+
-  tr(560,tc(1600,'详细时间')+tc(7472,`${tm(r.s)}出发 — ${tm(r.e)}返回`,{sp:3}))+
-  tr(1400,tc(1600,'下乡事由')+tc(7472,r.rs,{sp:3,j:'left'}))+
-  tr(1300,tc(1600,'使用车辆')+tc(2900,[ck(r.md=='公共交通')+'公共交通',ck(r.md=='私车')+'私车',ck(r.md=='公车')+'公车'],{j:'left'})+tc(1700,'车 牌')+tc(2872,r.md=='公共交通'?'':r.pl))+
-  tr(1800,tc(1600,cfg.rl=='科室负责人'?'分管领导意见':'科室负责人意见')+tc(7472,'',{sp:3})));
-const formB=(r,i)=>para('附件3',{s:21,pb:i>0})+para('土地综合整治公司下乡补助审批表',{j:'center',s:36,b:1,a:200})+tbl(G3,
-  tr(560,tc(1800,'下乡人')+tc(2400,cfg.name)+tc(1800,'下乡时间')+tc(3072,r.s.slice(0,10)==r.e.slice(0,10)?`${dt(r.s)}${tm(r.s)}至${tm(r.e)}`:`${cn(r.s)}至${cn(r.e)}`))+
-  tr(900,tc(1800,'下乡事由')+tc(7272,r.rs,{sp:3,j:'left'}))+
-  tr(700,tc(1800,'下乡行程')+tc(7272,r.ad,{sp:3,j:'left'}))+
-  tr(560,tc(1800,'用车情况',{vm:'r'})+tc(7272,'公司派车或经公司批准租车'+ck(r.md=='公车'),{sp:3}))+
-  tr(560,tc(1800,'',{vm:'c'})+tc(7272,'接待单位提供车辆'+ck(0)+'　　私车'+ck(r.md=='私车'),{sp:3}))+
-  tr(560,tc(1800,'用餐补助')+tc(2400,(+r.ml||0)+'元')+tc(1800,'交通补助')+tc(3072,(+r.tf||0)+'元'))+
-  tr(560,tc(1800,'报销金额合计')+tc(7272,sub(r)+'元',{sp:3,j:'left'}))+
-  tr(900,tc(1800,'其他事项说明')+tc(7272,r.ot,{sp:3,j:'left'}))+
-  tr(700,tc(1800,'下乡人签字')+tc(2400,'')+tc(1800,'证明人签字')+tc(3072,''))+
-  tr(900,tc(1800,'分管领导签字')+tc(7272,'',{sp:3}))+
-  tr(560,tc(9072,'备注：本表由下乡人如实填报，并对真实性负责。',{sp:4,j:'left'})));
-const G2=[1800,2900,1500,2872];
-const formC=(r,i)=>para('附件2',{s:21,pb:i>0})+para('土地综合整治公司领导班子成员下乡报备表',{j:'center',s:36,b:1,a:200})+tbl(G2,
-  tr(700,tc(1800,'姓名（签字）')+tc(2900,'')+tc(1500,'职务')+tc(2872,cfg.jb))+
-  tr(700,tc(1800,'下乡时间')+tc(2900,r.s.slice(0,10)==r.e.slice(0,10)?`${dt(r.s)}${tm(r.s)}至${tm(r.e)}`:`${cn(r.s)}至${cn(r.e)}`)+tc(1500,'随行人数')+tc(2872,''))+
-  tr(1400,tc(1800,'下乡事由')+tc(7272,r.rs,{sp:3,j:'left'}))+
-  tr(700,tc(1800,'使用车辆')+tc(7272,ck(r.md=='公共交通')+'公共交通　　'+ck(r.md=='私车')+'私车　　'+ck(r.md=='公车')+'公车',{sp:3})));
-/*F2*/
-const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-function docx(body){const z=new JSZip();
-  z.file('[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
-  z.file('_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-  z.file('word/document.xml',H+`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`);
-  return z.generateAsync({type:'blob'})}
-async function formsOut(){if(!window.JSZip)return alert('组件未加载，请联网后重试');
-  if(!cfg.name)return alert('请先在“设置”里填写姓名');
-  const rs=inMonth();if(!rs.length)return alert('该月份没有记录');
-  const z=new JSZip();if(cfg.rl=='领导班子成员')z.file('领导班子成员下乡报备表.docx',await docx(rs.map(formC).join('')));else z.file('下乡申请表.docx',await docx(rs.map(formA).join('')));z.file('下乡补助审批表.docx',await docx(rs.map(formB).join('')));
-  out(new File([await z.generateAsync({type:'blob'})],`${cfg.name}${+$('#mon').value.slice(5)}月份下乡申报表.zip`,{type:'application/zip'}));
-  toast('已生成申报表 Word 压缩包');
-}
-/*P1*/
-const WD={para,tc,tr,tbl},useHT=b=>{({para,tc,tr,tbl}=b?HT:WD)};
-const HT={
- para:(s,o={})=>`<p style="margin:0 0 ${(o.a||0)/15}px;text-align:${o.j||'left'};font-size:${(o.s||24)*2/3}px;line-height:1.5;${o.b?'font-weight:bold':''}">${X(s).replace(/([☑☐])/g,'$1&#xFE0E;')||'&nbsp;'}</p>`,
- tc:(w,L,o={})=>o.vm=='c'?'':`<td style="border-right:var(--bdw,1px) solid #000;border-bottom:var(--bdw,1px) solid #000;padding:2px 4px;vertical-align:middle;word-break:break-word"${o.sp?` colspan="${o.sp}"`:''}${o.vm=='r'?' rowspan="2"':''}>${[].concat(L).map(l=>HT.para(l,{j:o.j||'center'})).join('')}</td>`,
- tr:(h,c)=>`<tr style="height:${h/15}px">${c}</tr>`,
- tbl:(g,rows)=>`<table style="border-collapse:separate;border-spacing:0;border-top:var(--bdw,1px) solid #000;border-left:var(--bdw,1px) solid #000;table-layout:fixed;width:${g.reduce((a,b)=>a+b)/15}px;margin:0 auto"><colgroup>${g.map(w=>`<col style="width:${w/15}px">`).join('')}</colgroup>${rows}</table>`};
-function sumHTML(rs){const n=rs.length,W=[6.1,9.3,35.4,29,11.3,14.4,13,26.1,11.4,11.3,10.9,18.9,19],dy={'私车':0,'公车':0,'公共交通':0},td=(v,x='')=>`<td${x?' '+x:''}>${X(v)}</td>`,sm=f=>rs.reduce((a,r)=>a+f(r),0);
-  const H=['序号','姓名','下乡起止时间','具体事由','交通方式\n（公共交通、私车、公车）','车牌号\n（私车、公车填写）','是否\n车辆提供者','随行人员\n（车辆提供者填写）','交通补贴\n/元','伙食补贴\n/元','补贴小计\n/元','天数','备注'];
-  const b=rs.map((r,i)=>{const pub=r.md=='公共交通';dy[r.md]+=+r.dy||0;
-    return `<tr data-id="${r.id}">${td(i?'':1,'class="f-t"')}${i?'':td(cfg.name,`rowspan="${n}" class="f-f"`)}${td(`${cn(r.s)}至\n${cn(r.e)}`,'class="f-t"')}${td(r.rs,'class="f-f"')}${td(r.md,'class="f-f"')}${td(pub?'':r.pl,'class="f-s"')}${td(pub?'':r.md=='公车'?'否':r.pv,'class="f-s"')}${td(r.cp,'class="f-f"')}${td(+r.tf||0,'class="f-t"')}${td(+r.ml||0,'class="f-t"')}${td(sub(r),'class="f-t"')}${td(+r.dy||0,'class="f-t"')}${td(r.nt,'class="f-s"')}</tr>`}).join('');
-  return `<div class="sum-paper" style="width:${Math.round(W.reduce((a,c)=>a+c)*7)+48}px"><div style="text-align:center;font:400 32px var(--f-song);padding:12px">${X(cfg.org)}${+$('#mon').value.slice(5)}月份下乡汇总表</div>
-<table class="st"><colgroup>${W.map(w=>`<col style="width:${Math.round(w*7)}px">`).join('')}</colgroup><tr style="height:100px">${H.map(h=>td(h,'class="f-t"')).join('')}</tr>${b}
-<tr style="height:104px">${td('')}${td('')}${td('小计','colspan="6" class="f-t"')}${td(sm(r=>+r.tf||0),'class="f-t"')}${td(sm(r=>+r.ml||0),'class="f-t"')}${td(sm(sub),'class="f-t"')}${td(`私车：${dy['私车']}天，\n公车：${dy['公车']}天，\n公共交通：${dy['公共交通']}天。`,'class="f-f"')}${td('')}</tr>
-<tr><td colspan="13" class="f-t" style="height:140px;white-space:pre">汇总人签字：${' '.repeat(30)}公司分管领导签字：${' '.repeat(26)}单位负责人签字：</td></tr></table>
-<p style="font:21px var(--f-fang);text-align:center;margin:10px 0 0">备注：使用或乘坐公车不享受交通补贴，使用或乘坐私车交通补贴统一补贴给车辆提供者。</p></div>`}
-let pidx=0,sumZoomed=false;
-function pvDraw(){
-  const rs=inMonth(),k=$('#pvk').value,c=$('#pvc'),w=c.clientWidth-24;
-  if(!rs.length){
-    c.innerHTML='<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><h3>该月份没有可预览的记录</h3><p>请先新增下乡记录后再查看汇总表或申报表</p></div>';
-    $('#pvn').hidden=true;$('#pve').style.visibility='hidden';return;
-  }
-  if(k=='下乡汇总表'){
-    $('#pvn').hidden=true;$('#pve').style.visibility='hidden';
-    const fitZ=Math.min(1,w/1560),z=sumZoomed?Math.max(.55,fitZ):fitZ,bdw=z<.35?'2.5px':z<.7?'2px':'1px';
-    c.innerHTML=`<div class="pv-tip"><span>${sumZoomed?'左右滑动查看细节':'点击任意行可直接编辑'}</span><button type="button" id="pv-zm">${sumZoomed?'适应屏幕':'放大细节'}</button></div><div class="pv-stage" style="--bdw:${bdw}"><div class="pv-scale" style="transform:scale(${z})">${sumHTML(rs)}</div></div>`;
-    const st=c.querySelector('.pv-stage'),inner=c.querySelector('.sum-paper');
-    st.style.width=Math.ceil(inner.offsetWidth*z)+'px';
-    st.style.height=Math.ceil(inner.offsetHeight*z)+'px';
-    $('#pv-zm').onclick=()=>{sumZoomed=!sumZoomed;pvDraw()};
-    return;
-  }
-  pidx=Math.max(0,Math.min(pidx,rs.length-1));
-  const f=k=='下乡补助审批表'?formB:k.startsWith('领导')?formC:formA;let h;
-  useHT(1);try{h=f(rs[pidx],0)}finally{useHT(0)}
-  const z=Math.min(1,w/794),bdw=z<.65?'2px':'1px';
-  c.innerHTML=`<div class="pv-stage" style="--bdw:${bdw}"><div class="pv-scale" style="transform:scale(${z})"><div class="pgx">${h}</div></div></div>`;
-  const st=c.querySelector('.pv-stage'),inner=c.querySelector('.pgx');
-  st.style.width=Math.ceil(inner.offsetWidth*z)+'px';
-  st.style.height=Math.ceil(inner.offsetHeight*z)+'px';
-  $('#pvn').hidden=false;$('#pve').style.visibility='visible';
-  $('#pvl').textContent=`第 ${pidx+1} / ${rs.length} 份`;
-  $('#pvp').disabled=pidx<=0;$('#pvx').disabled=pidx>=rs.length-1;
-  $('#pvp').style.opacity=pidx<=0?.35:1;$('#pvx').style.opacity=pidx>=rs.length-1?.35:1;
-}
-$('#bv').onclick=()=>{
-  $('#pvk').innerHTML=['下乡汇总表',cfg.rl=='领导班子成员'?'领导班子成员下乡报备表':'下乡申请表','下乡补助审批表'].map(k=>`<option>${k}</option>`).join('');
-  pidx=0;sumZoomed=false;$('#ovp').hidden=false;pvDraw();
-};
-$('#pvk').onchange=()=>{pidx=0;sumZoomed=false;pvDraw()};$('#pvb').onclick=()=>$('#ovp').hidden=true;
-$('#pvp').onclick=()=>{if(pidx>0){pidx--;pvDraw()}};
-$('#pvx').onclick=()=>{if(pidx<inMonth().length-1){pidx++;pvDraw()}};
-$('#pve').onclick=()=>{const r=inMonth()[pidx];if(r){$('#ovp').hidden=true;edit(r)}};
-$('#pvc').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r){$('#ovp').hidden=true;edit(recs.find(x=>x.id==r.dataset.id))}};
-/* Share & Merge Import */
-let shScope='month',shSel=new Set(),imData=[],imSel=new Set(),imDupMode='skip';
-function shPool(){
-  return shScope==='month'?inMonth():[...recs].sort((a,b)=>a.s<b.s?1:a.s>b.s?-1:0);
-}
-function renderSh(){
-  const pool=shPool();
-  $('#sh-scope').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===shScope));
-  if(!pool.length){
-    $('#sh-list').innerHTML='<div class="empty" style="padding:32px 16px"><p>当前范围暂无可分享的记录</p></div>';
-  }else{
-    $('#sh-list').innerHTML=pool.map(r=>{
-      const on=shSel.has(r.id);
-      return `<div class="pick-item${on?' on':''}" data-id="${r.id}">
-        <span class="pick-chk"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
-        <div class="pick-m">
-          <div class="pick-t">${r.s.slice(0,10)} · ${esc(r.ad||r.rs)}</div>
-          <div class="pick-s">${esc(r.rs)} · ${r.md}${r.pl?' '+esc(r.pl):''} · ¥${fmtN(sub(r))}</div>
-        </div>
-      </div>`;
-    }).join('');
-  }
-  const allOn=pool.length>0&&pool.every(r=>shSel.has(r.id));
-  $('#sh-all').textContent=allOn?'取消全选':'全选';
-  $('#sh-ok').textContent=`导出 (${shSel.size})`;
-  $('#sh-ok').disabled=shSel.size===0;
-  $('#sh-ok').style.opacity=shSel.size?1:.45;
-}
-$('#bsh').onclick=()=>{
-  shScope='month';
-  shSel=new Set(inMonth().map(r=>r.id));
-  if(!shSel.size&&recs.length){shScope='all';shSel=new Set(recs.map(r=>r.id))}
-  $('#ov-sh').hidden=false;renderSh();
-};
-$('#sh-c').onclick=()=>$('#ov-sh').hidden=true;
-$('#sh-scope').onclick=e=>{
-  const b=e.target.closest('button[data-v]');if(!b)return;
-  shScope=b.dataset.v;renderSh();
-};
-$('#sh-all').onclick=()=>{
-  const pool=shPool(),allOn=pool.length>0&&pool.every(r=>shSel.has(r.id));
-  pool.forEach(r=>allOn?shSel.delete(r.id):shSel.add(r.id));
-  renderSh();
-};
-$('#sh-list').onclick=e=>{
-  const it=e.target.closest('.pick-item');if(!it)return;
-  const id=Number(it.dataset.id);
-  shSel.has(id)?shSel.delete(id):shSel.add(id);
-  renderSh();
-};
-$('#sh-ok').onclick=async()=>{
-  const chosen=recs.filter(r=>shSel.has(r.id)).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
-  if(!chosen.length)return toast('请先选择要分享的记录');
-  const pkg={format:'xiaxiang-share',version:1,exportedAt:new Date().toISOString().slice(0,19),from:{name:cfg.name||'',org:cfg.org||''},recs:chosen};
-  const tag=cfg.name?`-${cfg.name}`:'';
-  await out(new File([JSON.stringify(pkg,null,2)],`下乡记录分享${tag}-${today()}.json`,{type:'application/json'}));
-  $('#ov-sh').hidden=true;
-  toast(`已导出 ${chosen.length} 条记录分享文件`);
-};
-
-/* Conflict detection & Merge Import */
-const isOverlap=(a,b)=>Boolean(a&&b&&a.s&&a.e&&b.s&&b.e&&a.s<b.e&&b.s<a.e);
-const fmtRange=r=>r.s.slice(0,10)===r.e.slice(0,10)?`${r.s.slice(5,10)} ${r.s.slice(11)}–${r.e.slice(11)}`:`${r.s.slice(5,16)}至${r.e.slice(5,16)}`;
-function findConflicts(item,list,excludeId=null,checkId=true){
-  const byId=[],byTime=[];
-  for(const r of list){
-    if(excludeId!=null&&String(r.id)===String(excludeId))continue;
-    if(checkId&&item.id!=null&&String(r.id)===String(item.id))byId.push(r);
-    else if(isOverlap(item,r))byTime.push(r);
-  }
-  return {byId,byTime,all:[...byId,...byTime]};
-}
-let imFromInfo={name:'未署名',org:''};
-function renderIm(){
-  const comp=$('#im-comp').checked;
-  $('#im-dup').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===imDupMode));
-  let cfCnt=0;
-  const rows=imData.map((r,idx)=>{
-    const on=imSel.has(idx);
-    const cf=findConflicts(r,recs,null,!comp);
-    const hasTime=cf.byTime.length>0,hasId=cf.byId.length>0;
-    if(hasTime||hasId)cfCnt++;
-    const tagCls=hasTime?'st-err':hasId?'st-dup':'st-new';
-    const tagTxt=hasTime?'时间冲突':hasId?'同ID':'新增';
-    const warn=hasTime?`<div class="pick-warn">⚠ 与本地 ${fmtRange(cf.byTime[0])}（${esc(cf.byTime[0].ad||cf.byTime[0].rs)}）时间重叠</div>`:'';
-    return `<div class="pick-item${on?' on':''}" data-idx="${idx}">
-      <span class="pick-chk"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
-      <div class="pick-m">
-        <div class="pick-t">${fmtRange(r)} · ${esc(r.ad||r.rs)}</div>
-        <div class="pick-s">${esc(r.rs)} · ${r.md}${r.pl?' '+esc(r.pl):''} · ¥${fmtN(sub(r))}</div>
-        ${warn}
-      </div>
-      <span class="st-tag ${tagCls}">${tagTxt}</span>
-    </div>`;
-  }).join('');
-  $('#im-meta').innerHTML=`来源：<b>${esc(imFromInfo.name)}</b>${imFromInfo.org?'（'+esc(imFromInfo.org)+'）':''}<br>共包含 <b>${imData.length}</b> 条记录（新增 <b>${imData.length-cfCnt}</b> 条，冲突 <b>${cfCnt}</b> 条）`;
-  $('#im-dup-row').hidden=cfCnt===0;
-  $('#im-list').innerHTML=rows;
-  const allOn=imData.length>0&&imSel.size===imData.length;
-  $('#im-all').textContent=allOn?'取消全选':'全选';
-  $('#im-ok').textContent=`导入 (${imSel.size})`;
-  $('#im-ok').disabled=imSel.size===0;
-  $('#im-ok').style.opacity=imSel.size?1:.45;
-}
-$('#bim').onclick=()=>$('#fim').click();
-$('#fim').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{
-    const d=JSON.parse(await f.text());
-    const arr=Array.isArray(d)?d:(Array.isArray(d.recs)?d.recs:null);
-    if(!arr||!arr.length)return alert('文件中没有可导入的下乡记录');
-    imData=arr.filter(r=>r&&r.s&&r.e&&r.rs&&r.e>r.s);
-    if(!imData.length)return alert('记录格式无效');
-    imSel=new Set(imData.map((_,i)=>i));
-    imDupMode='skip';
-    $('#im-comp').checked=false;
-    imFromInfo={
-      name:(d.from&&d.from.name)||(d.cfg&&d.cfg.name)||'未署名',
-      org:(d.from&&d.from.org)||(d.cfg&&d.cfg.org)||''
-    };
-    $('#ov-im').hidden=false;renderIm();
-  }catch(x){alert('分享文件无法识别，请确认是有效的 JSON 文件')}
-};
-$('#im-c').onclick=()=>$('#ov-im').hidden=true;
-$('#im-dup').onclick=e=>{
-  const b=e.target.closest('button[data-v]');if(!b)return;
-  imDupMode=b.dataset.v;renderIm();
-};
-$('#im-comp').onchange=renderIm;
-$('#im-all').onclick=()=>{
-  const allOn=imSel.size===imData.length;
-  imSel=allOn?new Set():new Set(imData.map((_,i)=>i));
-  renderIm();
-};
-$('#im-list').onclick=e=>{
-  const it=e.target.closest('.pick-item');if(!it)return;
-  const idx=Number(it.dataset.idx);
-  imSel.has(idx)?imSel.delete(idx):imSel.add(idx);
-  renderIm();
-};
-$('#im-ok').onclick=()=>{
-  const comp=$('#im-comp').checked;
-  const picked=imData.filter((_,idx)=>imSel.has(idx));
-  for(let i=0;i<picked.length;i++){
-    for(let j=i+1;j<picked.length;j++){
-      if(isOverlap(picked[i],picked[j])){
-        return alert(`勾选的导入记录中存在时间重叠：\n${fmtRange(picked[i])}（${picked[i].ad||picked[i].rs}）\n与\n${fmtRange(picked[j])}（${picked[j].ad||picked[j].rs}）\n\n请取消勾选其中一条后再导入。`);
-      }
-    }
-  }
-  let added=0,updated=0,skipped=0,seq=Date.now();
-  picked.forEach(raw=>{
-    const cf=findConflicts(raw,recs,null,!comp);
-    if(cf.all.length){
-      if(imDupMode==='skip'){skipped++;return}
-      const dropSet=new Set(cf.all);
-      recs=recs.filter(r=>!dropSet.has(r));
-      const item={};F.forEach(k=>item[k]=raw[k]??'');
-      if(comp){if(item.md==='私车'){item.pv='否';item.cp='';item.tf='0'}item.id=++seq}
-      else item.id=raw.id||++seq;
-      recs.push(item);updated++;
-    }else{
-      const item={};F.forEach(k=>item[k]=raw[k]??'');
-      if(comp){if(item.md==='私车'){item.pv='否';item.cp='';item.tf='0'}item.id=++seq}
-      else item.id=raw.id||++seq;
-      recs.push(item);added++;
-    }
-  });
-  save();$('#ov-im').hidden=true;render();
-  const msg=[added?`新增 ${added} 条`:'',updated?`覆盖 ${updated} 条`:'',skipped?`跳过 ${skipped} 条`:''].filter(Boolean).join('，');
-  toast(msg?`同步完成：${msg}`:'未导入任何记录');
-};
-['#ov-sh','#ov-im'].forEach(sel=>{$(sel).onclick=e=>{if(e.target===$(sel))$(sel).hidden=true}});
-
-/*P2*/
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-$('#bd').onclick=formsOut;
-navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
-render();if(!cfg.name)cfgOpen();
-</script></body></html>
+<script src="jszip.min.js" defer></script>
+<script src="app.js?v=10" defer></script>
+</body></html>

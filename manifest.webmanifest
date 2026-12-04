@@ -1,1 +1,17 @@
-{"name":"下乡记录","short_name":"下乡记录","start_url":"./","scope":"./","display":"standalone","background_color":"#f2f2f7","theme_color":"#f2f2f7","icons":[{"src":"icon-192.png?v=4","sizes":"192x192","type":"image/png"},{"src":"icon-512.png?v=4","sizes":"512x512","type":"image/png"}]}
+{
+  "id": "./",
+  "name": "下乡记录",
+  "short_name": "下乡记录",
+  "description": "下乡外勤台账与报销助手：行程记录、补贴统计、水印照片、汇总表与申报表一键导出",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f5fa",
+  "theme_color": "#f2f5fa",
+  "icons": [
+    {"src": "icon-192.png?v=4", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png?v=4", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

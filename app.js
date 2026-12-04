@@ -1,0 +1,1012 @@
+'use strict';
+/* =========================================================
+   下乡记录 · 应用逻辑
+   结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
+        → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
+   ========================================================= */
+const APP_VER='v10';
+const DEF_ORG='土地综合整治公司';
+const MODES=['公车','私车','公共交通'];
+const ROLES=['普通员工','科室负责人','领导班子成员'];
+const F=['s','e','ad','rs','md','pl','pv','cp','tf','ml','dy','nt','ot'];
+const EXCEL_SRC=['exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'];
+
+/* ---------------- 基础工具 ---------------- */
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TRE=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
+/* 手动解析 "YYYY-MM-DDTHH:MM"，避免旧版 Safari 把无时区字符串当作 UTC */
+const pdt=s=>{const m=TRE.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):new Date(NaN)};
+const ymd=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dtl=d=>`${ymd(d)}T${hm(d)}`;
+const cn=s=>{const d=pdt(s);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日${d.getHours()}时${pad(d.getMinutes())}分`};
+const dt=s=>{const d=pdt(s);return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`};
+const tm=s=>{const d=pdt(s);return `${d.getHours()}时${pad(d.getMinutes())}分`};
+const wkDay=s=>pdt(s).getDay();
+const wk=s=>'日一二三四五六'[wkDay(s)]||'';
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:0};
+const round2=n=>Math.round((+n||0)*100)/100;
+const fmtN=n=>String(round2(n));
+const sub=r=>round2(num(r.tf)+num(r.ml));
+const sortRecs=a=>a.sort((x,y)=>x.s<y.s?-1:x.s>y.s?1:0);
+const reduced=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const safeName=s=>String(s||'').replace(/[\\/:*?"<>|\r\n]+/g,'_').trim();
+const mdCls=m=>m==='公车'?'m-gov':m==='私车'?'m-pri':'m-pub';
+const org=()=>cfg.org||DEF_ORG;
+const debounce=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
+const extOf=f=>({'image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif','image/gif':'gif'})[f&&f.type]||'jpg';
+const sameDay=r=>r.s.slice(0,10)===r.e.slice(0,10);
+const fmtRange=r=>sameDay(r)?`${r.s.slice(5,10)} ${r.s.slice(11)}–${r.e.slice(11)}`:`${r.s.slice(5,16).replace('T',' ')} 至 ${r.e.slice(5,16).replace('T',' ')}`;
+function timeStr(r){
+  if(sameDay(r))return `${r.s.slice(11)}–${r.e.slice(11)}`;
+  if(r.s.slice(0,7)===r.e.slice(0,7))return `跨天 ${+r.s.slice(8,10)}–${+r.e.slice(8,10)}日`;
+  return `跨月 ${+r.s.slice(5,7)}/${+r.s.slice(8,10)}–${+r.e.slice(5,7)}/${+r.e.slice(8,10)}`;
+}
+
+/* ---------------- 数据层 ---------------- */
+const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+/* 本地数据：宽松修复，绝不丢弃 */
+function fixRec(r){const o={};F.forEach(k=>o[k]=r[k]==null?'':String(r[k]));o.id=Number(r.id)||0;return o}
+/* 外部数据（导入/恢复）：严格校验 + 清洗，杜绝格式错误与脚本注入 */
+function normRec(r){
+  if(!r||typeof r!=='object')return null;
+  const o={};F.forEach(k=>o[k]=r[k]==null?'':String(r[k]).trim());
+  o.s=o.s.slice(0,16);o.e=o.e.slice(0,16);
+  if(!TRE.test(o.s)||!TRE.test(o.e)||o.e<=o.s||!o.rs)return null;
+  if(!MODES.includes(o.md))o.md='公车';
+  if(o.pv!=='是')o.pv='否';
+  for(const k of ['tf','ml','dy'])if(o[k]!==''){const n=Number(o[k]);o[k]=Number.isFinite(n)&&n>=0?String(n):''}
+  o.id=Number(r.id)>0?Number(r.id):0;
+  return o;
+}
+let recs=(()=>{const a=ld('recs',[]);return Array.isArray(a)?a.filter(r=>r&&typeof r==='object').map(fixRec):[]})();
+let cfg=(()=>{const c=ld('cfg',{});return Object.assign({name:'',org:DEF_ORG,key:'',rl:'普通员工',jb:'',nw:false},c&&typeof c==='object'?c:{})})();
+let lastId=recs.reduce((m,r)=>Math.max(m,r.id),0),lastPh=0;
+const newId=()=>{const t=Date.now();lastId=t>lastId?t:lastId+1;return lastId};
+const newPhId=()=>{const t=Date.now();lastPh=t>lastPh?t:lastPh+1;return lastPh};
+function save(){
+  try{localStorage.setItem('recs',JSON.stringify(recs));localStorage.setItem('cfg',JSON.stringify(cfg));return true}
+  catch(e){uiAlert('本地存储空间不足或不可用，数据未能保存。请先导出备份再清理空间。','保存失败');return false}
+}
+{/* 修复缺失/重复的记录 ID */
+  const seen=new Set();let fixed=false;
+  recs.forEach(r=>{if(!r.id||seen.has(r.id)){r.id=newId();fixed=true}seen.add(r.id)});
+  if(fixed)try{localStorage.setItem('recs',JSON.stringify(recs))}catch(e){}
+}
+const curMon=()=>{const v=$('#mon').value;return /^\d{4}-\d{2}$/.test(v)?v:ymd().slice(0,7)};
+const monNum=()=>+curMon().slice(5);
+const inMonth=()=>sortRecs(recs.filter(r=>String(r.s).slice(0,7)===curMon()));
+
+/* ---------------- 轻提示 ---------------- */
+const ICON={
+  ok:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
+  err:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>',
+  info:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>'
+};
+let _tt=0;
+function toast(msg,type='ok',dur=2200){
+  const el=$('#toast');clearTimeout(_tt);
+  el.className='toast '+type;el.innerHTML=(ICON[type]||'')+`<span>${esc(msg)}</span>`;
+  void el.offsetWidth;el.classList.add('show');
+  if(dur)_tt=setTimeout(()=>el.classList.remove('show'),dur);
+}
+function hideToast(){clearTimeout(_tt);$('#toast').classList.remove('show')}
+
+/* ---------------- 对话框（替代原生 alert/confirm） ---------------- */
+let dlgQ=Promise.resolve();
+function dialog({title='',msg='',ok='确定',cancel='',danger=false}){
+  const run=()=>new Promise(res=>{
+    const ov=$('#dlg'),bo=$('#dlg-o'),bc=$('#dlg-c');
+    $('#dlg-t').textContent=title;$('#dlg-t').hidden=!title;$('#dlg-m').textContent=msg;
+    bo.textContent=ok;bo.classList.toggle('danger',danger);bc.textContent=cancel;bc.hidden=!cancel;
+    const prevFocus=document.activeElement;
+    const done=v=>{
+      bo.onclick=bc.onclick=ov.onclick=null;document.removeEventListener('keydown',kd,true);
+      const fin=()=>{ov.hidden=true;ov.classList.remove('closing');try{prevFocus&&prevFocus.focus&&prevFocus.focus({preventScroll:true})}catch(e){}res(v)};
+      if(reduced())fin();else{ov.classList.add('closing');setTimeout(fin,180)}
+    };
+    const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(false)}else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();done(true)}};
+    bo.onclick=()=>done(true);bc.onclick=()=>done(false);
+    ov.onclick=e=>{if(e.target===ov&&cancel)done(false)};
+    document.addEventListener('keydown',kd,true);
+    ov.classList.remove('closing');ov.hidden=false;setTimeout(()=>bo.focus({preventScroll:true}),60);
+  });
+  const p=dlgQ.then(run);dlgQ=p.catch(()=>{});return p;
+}
+const uiAlert=(msg,title='')=>dialog({title,msg});
+const uiConfirm=(msg,o={})=>dialog({msg,cancel:'取消',...o});
+
+/* ---------------- 弹层管理：打开/关闭动画、滚动锁定、下拉关闭、ESC ---------------- */
+const ovStack=[],ovClose={};
+const isOpen=sel=>{const el=$(sel);return !el.hidden&&!el.classList.contains('closing')};
+function syncLock(){document.documentElement.classList.toggle('lock',ovStack.length>0)}
+function openOv(sel){
+  const el=$(sel);clearTimeout(el._ct);el.classList.remove('closing');
+  const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}
+  el.hidden=false;
+  const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);ovStack.push(sel);syncLock();
+}
+function closeOv(sel){
+  const el=$(sel);if(el.hidden||el.classList.contains('closing'))return;
+  const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);
+  const fin=()=>{el.hidden=true;el.classList.remove('closing');const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}syncLock()};
+  if(reduced())return fin();
+  el.classList.add('closing');el._ct=setTimeout(fin,270);
+}
+function reqClose(sel){const f=ovClose[sel];return Promise.resolve(f?f():closeOv(sel))}
+function bindDrag(sel){
+  const ov=$(sel),sh=ov.querySelector('.sh');if(!sh||ov.classList.contains('full'))return;
+  let y0=0,dy=0,t0=0,pid=null;
+  const down=e=>{if(e.button>0||e.target.closest('button,input,select,textarea,a'))return;
+    pid=e.pointerId;y0=e.clientY;dy=0;t0=performance.now();sh.style.transition='none';
+    try{e.currentTarget.setPointerCapture(pid)}catch(_){}};
+  const move=e=>{if(e.pointerId!==pid)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=dy?`translateY(${dy}px)`:''};
+  const up=e=>{if(e.pointerId!==pid)return;pid=null;sh.style.transition='';
+    const v=dy/Math.max(1,performance.now()-t0);
+    if(dy>110||(v>.5&&dy>24))reqClose(sel).then(()=>{if(isOpen(sel))sh.style.transform=''});
+    else sh.style.transform=''};
+  [sh.querySelector('.grab'),sh.querySelector('.sh-h')].filter(Boolean).forEach(z=>{
+    z.addEventListener('pointerdown',down);z.addEventListener('pointermove',move);
+    z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);
+  });
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!$('#dlg').hidden)return;
+  const top=ovStack[ovStack.length-1];if(top){e.preventDefault();reqClose(top)}
+});
+
+/* ---------------- 分段控件（滑动指示器） ---------------- */
+function segSet(seg,v){
+  const bs=[...seg.querySelectorAll('button[data-v]')],i=bs.findIndex(b=>b.dataset.v===v);
+  bs.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',String(j===i))});
+  seg.style.setProperty('--n',bs.length);seg.style.setProperty('--i',Math.max(0,i));seg.classList.toggle('has',i>=0);
+}
+function bindSeg(segSel,selSel){
+  const seg=$(segSel),sel=$(selSel),sync=()=>segSet(seg,sel.value);
+  seg.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||b.dataset.v===sel.value)return;
+    sel.value=b.dataset.v;sync();sel.dispatchEvent(new Event('change'))});
+  sync();return sync;
+}
+const syncMd=bindSeg('#seg-md','#md'),syncPv=bindSeg('#seg-pv','#pv'),syncTy=bindSeg('#seg-ty','#ty'),syncPty=bindSeg('#seg-pty','#pty');
+
+/* ---------------- 主页渲染 ---------------- */
+const PH_IC='<svg class="ic" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+const phBadge=n=>`<span class="meta-ph">${PH_IC}${n}</span>`;
+let firstRender=true,phCounts={};
+function countTo(el,to,fmt,dec){
+  const from=Number(el.dataset.v)||0;el.dataset.v=to;cancelAnimationFrame(el._raf);
+  if(from===to||reduced()){el.innerHTML=fmt(to);return}
+  const t0=performance.now(),D=560;
+  const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3),v=from+(to-from)*e;
+    el.innerHTML=fmt(k<1?Math.round(v*dec)/dec:to);if(k<1)el._raf=requestAnimationFrame(step)};
+  el._raf=requestAnimationFrame(step);
+}
+function syncHeader(){const p=[cfg.name,cfg.org].filter(Boolean);$('#subhd').textContent=p.length?p.join(' · '):'外勤台账与报销助手'}
+function syncMonLabel(dir){
+  const [y,m]=curMon().split('-'),s=$('#mlab span'),t=`${y}年${+m}月`;
+  if(s.textContent===t)return;
+  s.textContent=t;
+  if(dir&&!reduced()){s.classList.remove('sl','sr');void s.offsetWidth;s.classList.add(dir>0?'sl':'sr')}
+}
+function stepMonth(d){
+  const [y,m]=curMon().split('-').map(Number),x=new Date(y,m-1+d,1);
+  $('#mon').value=`${x.getFullYear()}-${pad(x.getMonth()+1)}`;render({anim:true,dir:d});
+}
+function cardHTML(r,i,anim,td){
+  const amt=sub(r),dy=num(r.dy),wd=wkDay(r.s),wknd=wd===0||wd===6,isToday=r.s.slice(0,10)===td;
+  const title=esc(r.ad||r.rs),desc=r.ad?esc(r.rs):esc(r.nt),pc=phCounts[r.id]||0;
+  return `<div class="c${anim?' enter':''}" data-id="${r.id}" role="button" tabindex="0" style="--d:${Math.min(i,14)}">
+    <div class="d${wknd?' wknd':''}${isToday?' today':''}"><b>${+r.s.slice(8,10)||''}</b><small>周${wk(r.s)}</small></div>
+    <div class="m">
+      <div class="loc">${title}</div>
+      ${desc?`<div class="t2">${desc}</div>`:''}
+      <div class="meta">
+        <span class="tag ${mdCls(r.md)}">${esc(r.md)}</span>
+        ${r.pl&&r.md!=='公共交通'?`<span class="plate">${esc(r.pl)}</span>`:''}
+        <span class="meta-txt">${esc(timeStr(r))}</span>
+        ${pc?phBadge(pc):''}
+      </div>
+    </div>
+    <div class="a">
+      <div class="amt"><b class="${amt?'':'zero'}">¥${fmtN(amt)}</b><small>${dy?fmtN(dy)+' 天':'—'}</small></div>
+      <svg class="ic chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+    </div>
+  </div>`;
+}
+function render(o={}){
+  syncHeader();syncMonLabel(o.dir||0);
+  const rs=inMonth(),list=$('#list');
+  const totAmt=round2(rs.reduce((a,r)=>a+sub(r),0)),totDay=round2(rs.reduce((a,r)=>a+num(r.dy),0));
+  countTo($('#k-cnt'),rs.length,v=>`${v}<small>次</small>`,1);
+  countTo($('#k-day'),totDay,v=>`${fmtN(v)}<small>天</small>`,10);
+  countTo($('#k-amt'),totAmt,v=>`<small>¥</small>${fmtN(v)}`,1);
+  const dyM={'公车':0,'私车':0,'公共交通':0};
+  rs.forEach(r=>{if(MODES.includes(r.md))dyM[r.md]+=num(r.dy)});
+  const items=[['公车','c-gov'],['私车','c-pri'],['公共交通','c-pub']].filter(([k])=>dyM[k]>0),ks=$('#k-sub');
+  ks.hidden=!items.length;ks.innerHTML=items.map(([k,c])=>`<span><i class="${c}"></i>${k} ${fmtN(dyM[k])}天</span>`).join('');
+  $('#sum').textContent=rs.length?`共 ${rs.length} 条记录`:'暂无记录';
+  const anim=(o.anim||firstRender)&&!reduced();firstRender=false;
+  if(!rs.length){
+    list.innerHTML=`<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.2-6.5-11a6.5 6.5 0 1 1 13 0c0 5.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></div><h3>本月暂无下乡记录</h3><p>点击下方按钮或右上角“新增”，随时记录行程、补贴与水印照片</p><button class="ibtn pri" id="add-empty"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新增一条记录</button></div>`;
+    $('#add-empty').onclick=()=>edit();
+    return;
+  }
+  const td=ymd();
+  list.innerHTML=rs.map((r,i)=>cardHTML(r,i,anim,td)).join('');
+  refreshPhCounts();
+  if(o.hl){
+    const el=list.querySelector(`.c[data-id="${o.hl}"]`);
+    if(el){el.classList.remove('enter');void el.offsetWidth;el.classList.add('hl');
+      try{el.scrollIntoView({block:'nearest',behavior:reduced()?'auto':'smooth'})}catch(e){}}
+  }
+}
+async function refreshPhCounts(){
+  try{
+    const all=await phAll(),m={};all.forEach(p=>{m[p.rid]=(m[p.rid]||0)+1});phCounts=m;
+    document.querySelectorAll('#list .c[data-id]').forEach(el=>{
+      const n=m[el.dataset.id]||0,b=el.querySelector('.meta-ph');
+      if(n){if(b){if(b.textContent!==String(n))b.innerHTML=PH_IC+n}else el.querySelector('.meta').insertAdjacentHTML('beforeend',phBadge(n))}
+      else if(b)b.remove();
+    });
+  }catch(e){}
+}
+
+/* ---------------- 新增 / 编辑记录 ---------------- */
+let cur=null,curId=0,edSnap='',edPhAdded=false,saving=false;
+const edState=()=>F.map(k=>$('#'+k).value).join('\u0001');
+function syncLiveSub(){
+  $('#sub-live').textContent=`小计 ¥${fmtN(num($('#tf').value)+num($('#ml').value))}`;
+  const dv=$('#dy').value.trim();
+  $('#dyq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',dv!==''&&num(b.dataset.d)===num(dv)));
+}
+function syncDur(){
+  const s=pdt($('#s').value),e=pdt($('#e').value),el=$('#dur');
+  if(isNaN(s)||isNaN(e)){el.textContent='';return}
+  const h=(e-s)/36e5;
+  if(h<=0){el.textContent='结束时间早于开始';el.style.color='var(--rd)';return}
+  el.style.color='';
+  const d=Math.floor(h/24),rh=Math.round((h-d*24)*10)/10;
+  el.textContent='时长 '+(d?`${d}天${rh?rh+'小时':''}`:`${rh}小时`);
+}
+function togg(){
+  const m=$('#md').value;
+  $('#gp').hidden=m==='公共交通';$('#gv').hidden=m!=='私车';$('#cp-row').hidden=$('#pv').value!=='是';
+  syncMd();syncPv();
+}
+function edit(r){
+  cur=r||null;curId=r?r.id:newId();edPhAdded=false;
+  let d=r;
+  if(!d){
+    const l=sortRecs([...recs]).pop()||{},m=curMon(),t=ymd(),day=t.slice(0,7)===m?t:`${m}-01`;
+    d={s:day+'T08:30',e:day+'T17:30',md:MODES.includes(l.md)?l.md:'公车',pl:l.pl||'',pv:'否'};
+  }
+  F.forEach(k=>$('#'+k).value=d[k]??'');
+  if(!MODES.includes($('#md').value))$('#md').value='公车';
+  if($('#pv').value!=='是')$('#pv').value='否';
+  $('#ed-t').textContent=r?'编辑下乡记录':'新增下乡记录';
+  $('#del-box').hidden=!r;
+  togg();syncTy();syncLiveSub();syncDur();
+  $('#pls').innerHTML=[...new Set(recs.map(x=>x.pl).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+  $('#th').innerHTML='';$('#ph-cnt').textContent='';
+  edSnap=edState();
+  openOv('#ov');$('#ov .sc').scrollTop=0;
+  thumbs();
+}
+async function cancelEdit(){
+  const sh=$('#ov .sh');if(sh)sh.style.transform='';
+  if((edState()!==edSnap||edPhAdded)&&!await uiConfirm(cur?'当前修改尚未保存，确定放弃吗？':'这条新记录尚未保存，确定放弃吗？',{ok:'放弃',danger:true}))return;
+  closeOv('#ov');setTimeout(()=>revokeIn($('#th')),320);
+  if(!cur){
+    const id=curId;
+    try{const a=await phAll();await Promise.all(a.filter(p=>p.rid==id).map(p=>phDel(p.id)))}catch(e){}
+    refreshPhCounts();
+  }
+}
+ovClose['#ov']=cancelEdit;
+async function saveEdit(){
+  if(saving)return;
+  const o={};F.forEach(k=>o[k]=$('#'+k).value.trim());
+  o.s=o.s.slice(0,16);o.e=o.e.slice(0,16);
+  if(!TRE.test(o.s)||!TRE.test(o.e))return uiAlert('请填写完整的开始时间和结束时间');
+  if(o.e<=o.s)return uiAlert('结束时间须晚于开始时间');
+  if(!o.rs){await uiAlert('请填写具体下乡事由');$('#rs').focus();return}
+  for(const k of ['tf','ml','dy'])if(o[k]!==''){const n=Number(o[k]);if(!Number.isFinite(n)||n<0)return uiAlert('补贴金额和天数需填写不小于 0 的数字');o[k]=String(n)}
+  const cf=findConflicts(o,recs,cur?cur.id:null,false);
+  if(cf.byTime.length){const x=cf.byTime[0];return uiAlert(`与已有记录时间重叠：\n${fmtRange(x)}（${x.ad||x.rs}）\n请调整起止时间。`,'时间冲突')}
+  if(o.md==='公共交通')o.pl='';
+  if(o.md!=='私车'){o.pv='否';o.cp=''}
+  if(o.pv!=='是')o.cp='';
+  saving=true;
+  try{
+    const isNew=!cur,id=cur?cur.id:curId,backup=cur?{...cur}:null;
+    if(cur)Object.assign(cur,o);else recs.push({id,...o});
+    if(!save()){if(backup)Object.assign(cur,backup);else recs=recs.filter(r=>r.id!==id);return}
+    closeOv('#ov');setTimeout(()=>revokeIn($('#th')),320);
+    const m=o.s.slice(0,7),cm=curMon(),dir=m===cm?0:m>cm?1:-1;
+    if(dir)$('#mon').value=m;
+    render({anim:!!dir,dir,hl:id});
+    toast(isNew?'已保存新记录':'记录已更新');
+  }finally{saving=false}
+}
+async function delEdit(){
+  if(!cur)return;
+  if(!await uiConfirm('删除后无法恢复，这条记录的照片也会一并删除。',{title:'删除这条记录？',ok:'删除',danger:true}))return;
+  const id=cur.id;recs=recs.filter(r=>r!==cur);
+  if(!save())return;
+  closeOv('#ov');setTimeout(()=>revokeIn($('#th')),320);render();toast('已删除记录');
+  try{const a=await phAll();await Promise.all(a.filter(p=>p.rid==id).map(p=>phDel(p.id)))}catch(e){}
+  refreshPhCounts();
+}
+$('#add').onclick=()=>edit();
+$('#cx').onclick=()=>reqClose('#ov');
+$('#ok').onclick=saveEdit;
+$('#del').onclick=delEdit;
+$('#md').onchange=togg;$('#pv').onchange=togg;
+$('#dyq').onclick=e=>{const b=e.target.closest('button[data-d]');if(!b)return;$('#dy').value=b.dataset.d;syncLiveSub()};
+['#tf','#ml','#dy'].forEach(s=>$(s).addEventListener('input',syncLiveSub));
+$('#s').addEventListener('change',()=>{
+  const s=$('#s').value,e=$('#e').value;
+  if(TRE.test(s)&&TRE.test(e)&&e.slice(0,10)<s.slice(0,10))$('#e').value=s.slice(0,10)+e.slice(10,16);
+  syncDur();
+});
+$('#s').addEventListener('input',syncDur);$('#e').addEventListener('input',syncDur);$('#e').addEventListener('change',syncDur);
+$('#list').addEventListener('click',e=>{const c=e.target.closest('.c[data-id]');if(!c)return;const r=recs.find(x=>String(x.id)===c.dataset.id);if(r)edit(r)});
+$('#list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.c[data-id]')){e.preventDefault();e.target.click()}});
+
+/* ---------------- 设置 ---------------- */
+function syncProf(){
+  const nm=$('#nm').value.trim(),og=$('#og').value.trim()||DEF_ORG,rl=$('#rl').value;
+  $('#pav').textContent=nm?nm.slice(-1):'记';$('#pnm').textContent=nm||'未设置姓名';
+  $('#prl').textContent=rl;$('#pog').textContent=og;$('#jb-row').hidden=rl!=='领导班子成员';
+}
+function cfgOpen(){
+  $('#nm').value=cfg.name||'';$('#og').value=cfg.org||DEF_ORG;$('#ky').value=cfg.key||'';
+  $('#rl').value=ROLES.includes(cfg.rl)?cfg.rl:'普通员工';$('#jb').value=cfg.jb||'';
+  $('#welcome').hidden=!!cfg.name;
+  syncProf();openOv('#ov2');$('#ov2 .sc').scrollTop=0;
+}
+$('#bs').onclick=cfgOpen;
+$('#cx2').onclick=()=>closeOv('#ov2');
+['#nm','#og'].forEach(s=>$(s).addEventListener('input',syncProf));$('#rl').onchange=syncProf;
+$('#ok2').onclick=()=>{
+  const nm=$('#nm').value.trim();
+  cfg.name=nm;cfg.org=$('#og').value.trim()||DEF_ORG;cfg.key=$('#ky').value.trim();cfg.rl=$('#rl').value;cfg.jb=$('#jb').value.trim();
+  if(!save())return;
+  closeOv('#ov2');render();toast(nm?'设置已保存':'已保存，导出表格前请补充姓名',nm?'ok':'info');
+};
+$('#bk').onclick=async()=>{
+  const data={format:'xiaxiang-backup',version:1,exportedAt:dtl(new Date()),recs,cfg};
+  if(await out(new File([JSON.stringify(data,null,1)],`下乡记录备份-${ymd()}.json`,{type:'application/json'})))toast('已导出备份文件');
+};
+$('#rt').onclick=()=>$('#fi').click();
+$('#fi').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(x){return uiAlert('备份文件无法识别，请确认是有效的 JSON 文件')}
+  if(!d||!Array.isArray(d.recs))return uiAlert('该文件中没有可恢复的记录');
+  const list=d.recs.map(normRec).filter(Boolean),bad=d.recs.length-list.length;
+  if(!await uiConfirm(`将用备份中的 ${list.length} 条记录覆盖当前全部 ${recs.length} 条记录${bad?`（另有 ${bad} 条格式无效将被忽略）`:''}。此操作不可撤销。`,{title:'恢复备份',ok:'覆盖恢复',danger:true}))return;
+  const seen=new Set();
+  list.forEach(r=>{if(!r.id||seen.has(r.id))r.id=newId();seen.add(r.id);lastId=Math.max(lastId,r.id)});
+  recs=list;
+  if(d.cfg&&typeof d.cfg==='object')cfg=Object.assign({},cfg,d.cfg);
+  if(!save())return;
+  closeOv('#ov2');render({anim:true});toast('已恢复备份数据');
+};
+
+/* ---------------- 照片：存储 ---------------- */
+const db=new Promise((ok,no)=>{
+  if(!window.indexedDB)return no(new Error('当前浏览器不支持本地照片存储'));
+  const q=indexedDB.open('xx',1);
+  q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('ph'))q.result.createObjectStore('ph',{keyPath:'id'})};
+  q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);
+});
+db.catch(()=>{});
+const tx=async(m,f)=>{const d=await db;return new Promise((ok,no)=>{
+  const t=d.transaction('ph',m),r=f(t.objectStore('ph'));
+  t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error||r.error);
+})};
+const phAll=()=>tx('readonly',s=>s.getAll());
+const phPut=p=>tx('readwrite',s=>s.put(p));
+const phDel=id=>tx('readwrite',s=>s.delete(id));
+
+/* ---------------- 照片：图像处理 ---------------- */
+const loadImg=b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);
+  i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('图片无法解码'))};i.src=u});
+const jpg=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('图片编码失败')),'image/jpeg',q));
+function scaled(src,w,h,max){
+  const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c;
+}
+async function shrink(f,max=1600,q=.85){const i=await loadImg(f);return jpg(scaled(i,i.naturalWidth,i.naturalHeight,max),q)}
+/* 绘制水印；thumb>0 时输出缩略图（省内存、加速列表） */
+async function wm(p,thumb=0){
+  if(p.nowm){if(!thumb)return p.blob;try{return await shrink(p.blob,thumb,.8)}catch(e){return p.blob}}
+  const i=await loadImg(p.blob),c=scaled(i,i.naturalWidth,i.naturalHeight,2048);
+  const x=c.getContext('2d');
+  const fs=Math.max(16,Math.round(Math.min(c.width,c.height)/40)),lh=fs*1.5,pd=fs*.75,mg=fs*.9,lw=4*fs,vx=lw+fs*.7;
+  x.font=`500 ${fs}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;x.textBaseline='middle';
+  const maxV=Math.max(fs*4,c.width*.9-2*mg-2*pd-vx);
+  const wrap=s=>String(s).split(/\r?\n/).filter(Boolean).flatMap(line=>{const o=[];let l='';for(const ch of line){if(l&&x.measureText(l+ch).width>maxV){o.push(l);l=ch}else l+=ch}if(l)o.push(l);return o});
+  const R=[['拍摄时间',[String(p.time||'').replace(/-/g,'.').replace('T',' ')]]];
+  if(p.addr){const L=wrap(p.addr);if(L.length)R.push(['地点',L])}
+  if(p.lat!=null&&p.lng!=null)R.push(['经度',[`${Math.abs(p.lng).toFixed(6)}°${p.lng<0?'W':'E'}`]],['纬度',[`${Math.abs(p.lat).toFixed(6)}°${p.lat<0?'S':'N'}`]]);
+  const n=R.reduce((a,r)=>a+r[1].length,0),vw=Math.max(...R.flatMap(r=>r[1].map(l=>x.measureText(l).width))),
+    w=2*pd+vx+vw,h=n*lh+2*pd,bx=mg,by=c.height-mg-h,r=fs*.5;
+  x.beginPath();x.moveTo(bx+r,by);x.arcTo(bx+w,by,bx+w,by+h,r);x.arcTo(bx+w,by+h,bx,by+h,r);x.arcTo(bx,by+h,bx,by,r);x.arcTo(bx,by,bx+w,by,r);x.closePath();
+  x.fillStyle='rgba(255,255,255,.42)';x.fill();x.fillStyle='#111';let y=by+pd+lh/2;
+  R.forEach(([k,L])=>{const s=k.split('');s.forEach((ch,j)=>x.fillText(ch,bx+pd+(s.length>1?j*(lw-fs)/(s.length-1):0),y));
+    x.fillText(':',bx+pd+lw+fs*.1,y);L.forEach((l,j)=>x.fillText(l,bx+pd+vx,y+j*lh));y+=L.length*lh});
+  if(thumb)return jpg(scaled(c,c.width,c.height,thumb),.8);
+  return jpg(c,.88);
+}
+/* 读取 JPEG EXIF 中的拍摄时间与 GPS（相册导入时 lastModified 往往是导出时间而非拍摄时间） */
+async function exif(f){
+  try{
+    const v=new DataView(await f.slice(0,256*1024).arrayBuffer());
+    if(v.getUint16(0)!==0xFFD8)return null;
+    let o=2;
+    while(o+10<v.byteLength){
+      const m=v.getUint16(o);if((m&0xFF00)!==0xFF00)break;
+      if(m===0xFFDA)break;
+      const len=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966)return parseTiff(v,o+10);
+      o+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+function parseTiff(v,t){
+  const le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+  if(u16(t+2)!==42)return null;
+  const ifd=off=>{const n=u16(t+off),m={};for(let i=0;i<n;i++){const e=t+off+2+i*12;m[u16(e)]={cnt:u32(e+4),vo:e+8}}return m};
+  const str=en=>{if(!en)return '';const p=en.cnt>4?t+u32(en.vo):en.vo;let s='';for(let i=0;i<en.cnt-1;i++){const c=v.getUint8(p+i);if(!c)break;s+=String.fromCharCode(c)}return s};
+  const rat=en=>{if(!en)return null;const p=t+u32(en.vo),a=[];for(let i=0;i<en.cnt;i++){const d=u32(p+i*8+4);a.push(d?u32(p+i*8)/d:0)}return a};
+  const r={},i0=ifd(u32(t+4));
+  let ds='';
+  if(i0[0x8769]){const ex=ifd(u32(i0[0x8769].vo));ds=str(ex[0x9003])||str(ex[0x9004])}
+  ds=ds||str(i0[0x0132]);
+  const m=/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/.exec(ds);
+  if(m&&m[1]!=='0000')r.time=`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;
+  if(i0[0x8825]){
+    const g=ifd(u32(i0[0x8825].vo)),la=rat(g[2]),lo=rat(g[4]);
+    if(la&&lo&&la.length===3&&lo.length===3){
+      let lat=la[0]+la[1]/60+la[2]/3600,lng=lo[0]+lo[1]/60+lo[2]/3600;
+      if(str(g[1])==='S')lat=-lat;if(str(g[3])==='W')lng=-lng;
+      if((lat||lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180){r.lat=lat;r.lng=lng}
+    }
+  }
+  return r;
+}
+
+/* ---------------- 照片：定位与逆地理编码 ---------------- */
+const geo=()=>new Promise(ok=>navigator.geolocation?navigator.geolocation.getCurrentPosition(q=>ok({lat:q.coords.latitude,lng:q.coords.longitude}),()=>ok(null),{enableHighAccuracy:true,timeout:10000,maximumAge:30000}):ok(null));
+/* WGS-84 → GCJ-02（高德坐标系） */
+function g2(lat,lng){const a=6378245,ee=0.00669342162296594323,P=Math.PI,S=Math.sin,x=lng-105,y=lat-35;
+  let dl=-100+2*x+3*y+.2*y*y+.1*x*y+.2*Math.sqrt(Math.abs(x));dl+=(20*S(6*x*P)+20*S(2*x*P))*2/3+(20*S(y*P)+40*S(y/3*P))*2/3+(160*S(y/12*P)+320*S(y*P/30))*2/3;
+  let dg=300+x+2*y+.1*x*x+.1*x*y+.1*Math.sqrt(Math.abs(x));dg+=(20*S(6*x*P)+20*S(2*x*P))*2/3+(20*S(x*P)+40*S(x/3*P))*2/3+(150*S(x/12*P)+300*S(x/30*P))*2/3;
+  const rl=lat/180*P;let m=S(rl);m=1-ee*m*m;const sm=Math.sqrt(m);
+  return[lat+dl*180/(a*(1-ee)/(m*sm)*P),lng+dg*180/(a/sm*Math.cos(rl)*P)]}
+async function fetchJSON(u,ms=9000){
+  const ac=window.AbortController?new AbortController():null,t=setTimeout(()=>ac&&ac.abort(),ms);
+  try{const r=await fetch(u,ac?{signal:ac.signal}:{});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}
+}
+async function rev(lat,lng){try{
+  if(cfg.key){const[a,b]=g2(lat,lng),j=await fetchJSON(`https://restapi.amap.com/v3/geocode/regeo?key=${encodeURIComponent(cfg.key)}&location=${b.toFixed(6)},${a.toFixed(6)}`);
+    const s=j.regeocode&&j.regeocode.formatted_address;if(typeof s==='string'&&s)return s}
+  const j=await fetchJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=zh&lat=${lat}&lon=${lng}`);
+  return String(j.display_name||'').split(/,\s*/).filter(s=>s&&!/^\d+$/.test(s)&&s!=='中国').reverse().join('');
+}catch(e){return ''}}
+
+/* ---------------- 照片：缩略图列表 ---------------- */
+let tk=0;
+function revokeIn(el){(el._urls||[]).forEach(u=>URL.revokeObjectURL(u));el._urls=[]}
+async function thumbs(){
+  const my=++tk,box=$('#th');let a=[];
+  try{a=(await phAll()).filter(p=>p.rid==curId).sort((u,v)=>u.time<v.time?-1:u.time>v.time?1:u.id-v.id)}catch(e){}
+  if(my!==tk)return;
+  revokeIn(box);
+  $('#ph-cnt').textContent=a.length?`${a.length} 张`:'';
+  box.innerHTML=a.map((p,i)=>`<div class="tb sk" style="animation-delay:${Math.min(i,8)*30}ms"><span class="tb-lb">${esc(p.type)}</span></div>`).join('');
+  const els=[...box.children];
+  els.forEach((d,i)=>d.onclick=()=>pv(a[i]));
+  for(let i=0;i<a.length;i++){
+    if(my!==tk)return;
+    const d=els[i];
+    try{
+      const u=URL.createObjectURL(await wm(a[i],420));
+      if(my!==tk){URL.revokeObjectURL(u);return}
+      box._urls.push(u);
+      const img=new Image();img.alt='';img.onload=()=>d.classList.remove('sk');img.onerror=()=>{d.classList.remove('sk');d.classList.add('err')};
+      img.src=u;d.prepend(img);
+    }catch(e){d.classList.remove('sk');d.classList.add('err')}
+  }
+}
+
+/* ---------------- 照片：单张编辑 ---------------- */
+let ph=null,phLoc=null,prevTk=0;
+function setPi(b){const i=$('#pi');if(i._u)URL.revokeObjectURL(i._u);i._u=b?URL.createObjectURL(b):'';if(b)i.src=i._u;else i.removeAttribute('src')}
+function pv(p){
+  ph={...p};phLoc=null;
+  $('#pty').value=ph.type;syncPty();$('#pt').value=ph.time||'';$('#pa').value=ph.addr||'';
+  $('#pd-box').hidden=!ph.saved;$('#gw').hidden=!ph.alb;$('#wsw').checked=!ph.nowm;$('#wmf').hidden=!!ph.nowm;
+  setPi(null);openOv('#ov3');$('#ov3 .sc').scrollTop=0;prev();
+}
+async function prev(){
+  const p=ph;if(!p)return;
+  p.type=$('#pty').value;p.time=$('#pt').value.slice(0,16)||p.time;p.addr=$('#pa').value.trim();
+  const my=++prevTk;
+  try{const b=await wm(p);if(my===prevTk&&ph===p)setPi(b)}catch(e){if(my===prevTk&&ph===p)setPi(null)}
+}
+function fill(){
+  const p=ph;if(!p)return Promise.resolve();if(phLoc)return phLoc;
+  const btn=$('#pg'),ta=$('#pa'),before=ta.value;
+  btn.classList.add('busy');ta.placeholder='正在定位…';
+  phLoc=(async()=>{try{
+    if(p.lat==null){
+      const g=await geo();
+      if(!g){if(ph===p)toast('无法获取定位，请检查定位权限或手动填写地址','err',3000);return}
+      p.lat=g.lat;p.lng=g.lng;if(ph===p)await prev();
+    }
+    const a=await rev(p.lat,p.lng);
+    if(ph!==p)return;
+    if(a){if(ta.value===before){ta.value=a;await prev()}}
+    else toast('已获取坐标，但未能解析地址，可手动填写','info',3000);
+  }finally{btn.classList.remove('busy');ta.placeholder='水印地点（可手动修改）';phLoc=null}})();
+  return phLoc;
+}
+async function pick(f){
+  if(!f)return;
+  let blob;try{blob=await shrink(f)}catch(e){return uiAlert('无法读取这张照片，请重试')}
+  const d=new Date();
+  pv({id:newPhId(),rid:curId,type:$('#ty').value,blob,time:dtl(d),addr:'',lat:null,lng:null,alb:0,nowm:false});
+  fill();
+}
+$('#cam').onclick=()=>$('#fc').click();
+$('#alb').onclick=()=>$('#fa').click();
+$('#fc').onchange=e=>{const f=e.target.files[0];e.target.value='';pick(f)};
+$('#fa').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bOpen(fs)};
+ovClose['#ov3']=()=>{ph=null;closeOv('#ov3');setTimeout(()=>setPi(null),320)};
+$('#pc').onclick=()=>reqClose('#ov3');
+$('#pt').onchange=prev;$('#pa').onchange=prev;$('#pa').addEventListener('input',debounce(prev,450));$('#pty').onchange=prev;
+$('#pg').onclick=()=>fill();
+$('#wsw').onchange=()=>{if(!ph)return;ph.nowm=!$('#wsw').checked;cfg.nw=ph.nowm;save();$('#wmf').hidden=ph.nowm;prev()};
+$('#po').onclick=async()=>{
+  const p=ph,b=$('#po');if(!p||b.disabled)return;
+  b.disabled=true;
+  try{
+    if(phLoc){b.classList.add('busy');await phLoc.catch(()=>{})}
+    await prev();
+    if(p.orig){if(p.nowm){p.blob=p.orig;p.ext=extOf(p.orig)}delete p.orig}
+    const wasNew=!p.saved;p.saved=1;
+    try{await phPut(p)}catch(e){return uiAlert('照片保存失败：'+(e&&e.message||'存储不可用'))}
+    if(wasNew&&!cur)edPhAdded=true;
+    closeOv('#ov3');thumbs();refreshPhCounts();toast('照片已保存');
+  }finally{b.disabled=false;b.classList.remove('busy')}
+};
+$('#pd').onclick=async()=>{
+  if(!ph)return;
+  if(!await uiConfirm('确定删除这张照片吗？',{ok:'删除',danger:true}))return;
+  try{await phDel(ph.id)}catch(e){}
+  closeOv('#ov3');thumbs();refreshPhCounts();toast('照片已删除');
+};
+
+/* ---------------- 照片：相册批量导入 ---------------- */
+let bf=[],bl=null;
+function bOpen(fs){
+  bf=fs;bl=null;
+  $('#bty').textContent=$('#ty').value;$('#bsw').checked=!cfg.nw;$('#bwf').hidden=!!cfg.nw;$('#bad').value='';
+  $('#bt').textContent=`导入 ${fs.length} 张照片`;
+  const box=$('#bth');revokeIn(box);
+  box.innerHTML=fs.slice(0,9).map((f,i)=>`<div class="tb sk" style="animation-delay:${i*30}ms"><img alt=""></div>`).join('')
+    +(fs.length>9?`<div class="tb" style="display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--t2)">…共 ${fs.length} 张</div>`:'');
+  box.querySelectorAll('img').forEach((img,i)=>{const u=URL.createObjectURL(fs[i]);box._urls.push(u);
+    img.onload=()=>img.parentNode.classList.remove('sk');
+    img.onerror=()=>{img.parentNode.classList.remove('sk');img.parentNode.classList.add('err')};img.src=u});
+  openOv('#ov4');
+}
+ovClose['#ov4']=()=>{if($('#bo').disabled)return;closeOv('#ov4');setTimeout(()=>revokeIn($('#bth')),320)};
+$('#bc').onclick=()=>reqClose('#ov4');
+$('#bsw').onchange=()=>{cfg.nw=!$('#bsw').checked;save();$('#bwf').hidden=cfg.nw};
+$('#bg').onclick=async()=>{
+  const b=$('#bg');if(b.classList.contains('busy'))return;b.classList.add('busy');
+  try{
+    const g=await geo();if(!g){toast('无法获取定位，请检查定位权限或手动填写地址','err',3000);return}
+    bl=g;const a=await rev(g.lat,g.lng);
+    if(a)$('#bad').value=a;else toast('已获取坐标，但未能解析地址，可手动填写','info',3000);
+  }finally{b.classList.remove('busy')}
+};
+$('#bo').onclick=async()=>{
+  const b=$('#bo');if(b.disabled)return;
+  const nw=!!cfg.nw,ad=nw?'':$('#bad').value.trim(),ty=$('#ty').value;
+  b.disabled=true;b.classList.add('busy');let ok=0,fail=0;
+  for(let k=0;k<bf.length;k++){
+    const f=bf[k];b.textContent=`${k+1}/${bf.length}`;
+    try{
+      const ex=await exif(f),d=new Date(f.lastModified||Date.now());
+      const lat=ex&&ex.lat!=null?ex.lat:(bl?bl.lat:null),lng=ex&&ex.lng!=null?ex.lng:(bl?bl.lng:null);
+      await phPut({id:newPhId(),rid:curId,type:ty,blob:nw?f:await shrink(f),time:(ex&&ex.time)||dtl(d),addr:ad,lat,lng,alb:1,nowm:nw,ext:nw?extOf(f):'jpg',saved:1});
+      ok++;
+    }catch(e){fail++}
+  }
+  b.disabled=false;b.classList.remove('busy');b.textContent='导入';
+  if(ok&&!cur)edPhAdded=true;
+  ovClose['#ov4']();thumbs();refreshPhCounts();
+  if(fail)uiAlert(`成功导入 ${ok} 张，另有 ${fail} 张无法读取（可能是不支持的格式）。`);else toast(`已导入 ${ok} 张照片`);
+};
+
+/* ---------------- 导出：通用 ---------------- */
+async function out(f){
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return true}catch(e){if(e&&e.name==='AbortError')return false}
+  }
+  const u=URL.createObjectURL(f),a=document.createElement('a');
+  a.href=u;a.download=f.name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);return true;
+}
+const scripts={};
+function loadScript(src){
+  if(!scripts[src])scripts[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.async=true;
+    s.onload=ok;s.onerror=()=>{delete scripts[src];s.remove();no(new Error('load'))};document.head.appendChild(s)});
+  return scripts[src];
+}
+async function needExcel(){
+  if(window.ExcelJS)return;
+  for(const u of EXCEL_SRC){try{await loadScript(u);if(window.ExcelJS)return}catch(e){}}
+  throw new Error('Excel 组件加载失败，请联网后重试');
+}
+function needName(){if(cfg.name)return true;uiAlert('请先在“设置”里填写姓名，导出的表格需要用到。').then(cfgOpen);return false}
+function guard(btn,fn){
+  return async()=>{
+    if(btn.classList.contains('busy'))return;
+    const t=setTimeout(()=>btn.classList.add('busy'),120);
+    try{await fn()}catch(e){console.error(e);hideToast();uiAlert('操作失败：'+(e&&e.message||e))}
+    finally{clearTimeout(t);btn.classList.remove('busy')}
+  };
+}
+
+/* ---------------- 导出：Excel 汇总表 ---------------- */
+const HEAD=['序号','姓名','下乡起止时间','具体事由','交通方式\n（公共交通、私车、公车）','车牌号\n（私车、公车填写）','是否\n车辆提供者','随行人员\n（车辆提供者填写）','交通补贴\n/元','伙食补贴\n/元','补贴小计\n/元','天数','备注'];
+const COLW=[6.1,9.3,35.4,29,11.3,14.4,13,26.1,11.4,11.3,10.9,18.9,19];
+const NOTE='备注：使用或乘坐公车不享受交通补贴，使用或乘坐私车交通补贴统一补贴给车辆提供者。';
+async function exp(){
+  if(!needName())return;
+  const rs=inMonth();if(!rs.length){uiAlert('该月份没有记录');return}
+  toast('正在生成 Excel…','busy',0);
+  await needExcel();
+  const mm=monNum(),n=rs.length,t=3+n,wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Sheet1');
+  ws.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'2:2'};
+  COLW.forEach((w,i)=>ws.getColumn(i+1).width=w);
+  const T='Times New Roman',S='宋体',FS='仿宋';
+  const put=(a,v,f,sz=14)=>{const c=ws.getCell(a);c.value=v;c.font={name:f,size:sz}};
+  const lines=(s,w)=>String(s||'').split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/w)),0);
+  ws.mergeCells('A1:M1');put('A1',`${org()}${mm}月份下乡汇总表`,S,24);ws.getRow(1).height=40;
+  HEAD.forEach((h,i)=>put(String.fromCharCode(65+i)+'2',h,T));
+  ws.getRow(2).height=75;
+  const dy={'私车':0,'公车':0,'公共交通':0};
+  rs.forEach((r,i)=>{
+    const k=3+i,pub=r.md==='公共交通';
+    if(!i){put('A'+k,1,T);put('B'+k,cfg.name,FS)}
+    put('C'+k,`${cn(r.s)}至\n${cn(r.e)}`,T);put('D'+k,r.rs,FS);put('E'+k,r.md,FS);
+    put('F'+k,pub?'':r.pl,S);put('G'+k,pub?'':r.md==='公车'?'否':r.pv,S);put('H'+k,r.cp,FS);
+    put('I'+k,num(r.tf),T);put('J'+k,num(r.ml),T);
+    put('K'+k,{formula:`SUM(I${k}:J${k})`,result:sub(r)},T);
+    put('L'+k,num(r.dy),T);put('M'+k,r.nt,S);
+    if(MODES.includes(r.md))dy[r.md]+=num(r.dy);
+    ws.getRow(k).height=Math.max(2,lines(r.rs,14),lines(r.nt,9),lines(r.cp,12))*18.75;
+  });
+  if(n>1){ws.mergeCells(`A3:A${2+n}`);ws.mergeCells(`B3:B${2+n}`)}
+  ws.mergeCells(`C${t}:H${t}`);put('C'+t,'小计',T);
+  const sm={I:round2(rs.reduce((a,r)=>a+num(r.tf),0)),J:round2(rs.reduce((a,r)=>a+num(r.ml),0)),K:round2(rs.reduce((a,r)=>a+sub(r),0))};
+  ['I','J','K'].forEach(c=>put(c+t,{formula:`SUM(${c}3:${c}${t-1})`,result:sm[c]},T));
+  put('L'+t,`私车：${fmtN(dy['私车'])}天，\n公车：${fmtN(dy['公车'])}天，\n公共交通：${fmtN(dy['公共交通'])}天。`,FS);ws.getRow(t).height=78;
+  ws.mergeCells(`A${t+1}:M${t+7}`);
+  put('A'+(t+1),'汇总人签字：'+' '.repeat(46)+'公司分管领导签字：'+' '.repeat(39)+'单位负责人签字：',T);
+  for(let i=1;i<=7;i++)ws.getRow(t+i).height=15;
+  ws.mergeCells(`A${t+8}:M${t+8}`);
+  put('A'+(t+8),NOTE,FS,16);ws.getRow(t+8).height=20.25;
+  const bd={style:'thin'};
+  for(let r=1;r<=t+8;r++)for(let c=1;c<=13;c++){const x=ws.getCell(r,c);
+    x.alignment={horizontal:'center',vertical:'middle',wrapText:true};
+    if(r>=2&&r<=t+7)x.border={top:bd,left:bd,bottom:bd,right:bd}}
+  const buf=await wb.xlsx.writeBuffer();
+  hideToast();
+  const f=new File([buf],`${safeName(cfg.name)}${mm}月份下乡汇总表.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  if(await out(f))toast('已生成 Excel 汇总表');
+}
+
+/* ---------------- 导出：照片压缩包 ---------------- */
+async function zipOut(){
+  if(!window.JSZip){uiAlert('压缩组件未加载，请刷新后重试');return}
+  const rs=inMonth(),all=await phAll(),mm=monNum(),nm=safeName(cfg.name),days={};
+  rs.forEach(r=>all.filter(p=>p.rid==r.id).forEach(p=>(days[r.s.slice(0,10)]=days[r.s.slice(0,10)]||[]).push({...p,per:+r.s.slice(11,13)<12?'上午':'下午'})));
+  const total=Object.values(days).reduce((a,x)=>a+x.length,0);
+  if(!total){uiAlert('该月份没有照片');return}
+  const z=new JSZip(),dir=z.folder(`${nm}${mm}月份下乡照片`),used=new Set();let n=0;
+  for(const d of Object.keys(days).sort()){
+    const g={};
+    days[d].sort((u,v)=>u.time<v.time?-1:u.time>v.time?1:u.id-v.id).forEach(p=>(g[p.type]=g[p.type]||[]).push(p));
+    for(const k in g){
+      const a=g[k],u=k!=='加油'&&a.length>1&&new Set(a.map(p=>p.per)).size===a.length;
+      for(const [i,p] of a.entries()){
+        toast(`正在处理照片 ${n+1}/${total}…`,'busy',0);
+        const ext=p.nowm?(p.ext||'jpg'):'jpg';
+        let base=`${d}_${u?p.per+k:k+(a.length>1?i+1:'')}`,name=`${base}.${ext}`,j=2;
+        while(used.has(name))name=`${base}(${j++}).${ext}`;
+        used.add(name);
+        try{dir.file(name,await wm(p));n++}catch(e){}
+      }
+    }
+  }
+  if(!n){hideToast();uiAlert('照片读取失败，未能生成压缩包');return}
+  toast('正在压缩…','busy',0);
+  const blob=await z.generateAsync({type:'blob'});
+  hideToast();
+  if(await out(new File([blob],`${nm}${mm}月份下乡照片.zip`,{type:'application/zip'})))toast(`已打包 ${n} 张照片`);
+}
+
+/* ---------------- 表单模板（Word 与 HTML 预览共用） ---------------- */
+const xmlT=s=>esc(String(s??'').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,''));
+const WD={
+  para:(s,o={})=>`<w:p><w:pPr>${o.pb?'<w:pageBreakBefore/>':''}<w:spacing w:before="0" w:after="${o.a||0}" w:line="360" w:lineRule="auto"/><w:jc w:val="${o.j||'left'}"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="宋体" w:hAnsi="宋体" w:eastAsia="宋体"/>${o.b?'<w:b/>':''}<w:sz w:val="${o.s||24}"/></w:rPr>${xmlT(s).split('\n').map(l=>`<w:t xml:space="preserve">${l}</w:t>`).join('<w:br/>')}</w:r></w:p>`,
+  tc:(w,L,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.sp?`<w:gridSpan w:val="${o.sp}"/>`:''}${o.vm?`<w:vMerge${o.vm==='r'?' w:val="restart"':''}/>`:''}<w:vAlign w:val="center"/></w:tcPr>${[].concat(L).map(l=>WD.para(l,{j:o.j||'center'})).join('')}</w:tc>`,
+  tr:(h,c)=>`<w:tr><w:trPr><w:trHeight w:val="${h}" w:hRule="atLeast"/></w:trPr>${c}</w:tr>`,
+  tbl:(g,rows)=>`<w:tbl><w:tblPr><w:tblW w:w="${g.reduce((a,b)=>a+b)}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="6" w:space="0" w:color="000000"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${g.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`
+};
+const HT={
+  para:(s,o={})=>`<p style="margin:0 0 ${(o.a||0)/15}px;text-align:${o.j||'left'};font-size:${(o.s||24)*2/3}px;line-height:1.5;white-space:pre-wrap;${o.b?'font-weight:bold':''}">${esc(s).replace(/([\u2611\u2610])/g,'$1&#xFE0E;')||'&nbsp;'}</p>`,
+  tc:(w,L,o={})=>o.vm==='c'?'':`<td style="border-right:var(--bdw,1px) solid #000;border-bottom:var(--bdw,1px) solid #000;padding:2px 4px;vertical-align:middle;word-break:break-word"${o.sp?` colspan="${o.sp}"`:''}${o.vm==='r'?' rowspan="2"':''}>${[].concat(L).map(l=>HT.para(l,{j:o.j||'center'})).join('')}</td>`,
+  tr:(h,c)=>`<tr style="height:${h/15}px">${c}</tr>`,
+  tbl:(g,rows)=>`<table style="border-collapse:separate;border-spacing:0;border-top:var(--bdw,1px) solid #000;border-left:var(--bdw,1px) solid #000;table-layout:fixed;width:${g.reduce((a,b)=>a+b)/15}px;margin:0 auto"><colgroup>${g.map(w=>`<col style="width:${w/15}px">`).join('')}</colgroup>${rows}</table>`
+};
+const ck=b=>b?'\u2611':'\u2610';
+const G1=[1600,2900,1700,2872],G2=[1800,2900,1500,2872],G3=[1800,2400,1800,3072];
+const span=r=>sameDay(r)?`${dt(r.s)}${tm(r.s)}至${tm(r.e)}`:`${cn(r.s)}至${cn(r.e)}`;
+function formA(r,i,R){const{para,tc,tr,tbl}=R;
+  return para('附件1',{s:21,pb:i>0})+para(`${org()}下乡申请表`,{j:'center',s:36,b:1,a:200})+tbl(G1,
+    tr(560,tc(1600,'申请人')+tc(2900,cfg.name)+tc(1700,'申请时间')+tc(2872,dt(r.s)))+
+    tr(560,tc(1600,'下乡地点')+tc(2900,r.ad)+tc(1700,'公里数')+tc(2872,''))+
+    tr(560,tc(1600,'详细时间')+tc(7472,sameDay(r)?`${tm(r.s)}出发 — ${tm(r.e)}返回`:`${cn(r.s)}出发 — ${cn(r.e)}返回`,{sp:3}))+
+    tr(1400,tc(1600,'下乡事由')+tc(7472,r.rs,{sp:3,j:'left'}))+
+    tr(1300,tc(1600,'使用车辆')+tc(2900,[ck(r.md==='公共交通')+'公共交通',ck(r.md==='私车')+'私车',ck(r.md==='公车')+'公车'],{j:'left'})+tc(1700,'车 牌')+tc(2872,r.md==='公共交通'?'':r.pl))+
+    tr(1800,tc(1600,cfg.rl==='科室负责人'?'分管领导意见':'科室负责人意见')+tc(7472,'',{sp:3})));
+}
+function formB(r,i,R){const{para,tc,tr,tbl}=R;
+  return para('附件3',{s:21,pb:i>0})+para(`${org()}下乡补助审批表`,{j:'center',s:36,b:1,a:200})+tbl(G3,
+    tr(560,tc(1800,'下乡人')+tc(2400,cfg.name)+tc(1800,'下乡时间')+tc(3072,span(r)))+
+    tr(900,tc(1800,'下乡事由')+tc(7272,r.rs,{sp:3,j:'left'}))+
+    tr(700,tc(1800,'下乡行程')+tc(7272,r.ad,{sp:3,j:'left'}))+
+    tr(560,tc(1800,'用车情况',{vm:'r'})+tc(7272,'公司派车或经公司批准租车'+ck(r.md==='公车'),{sp:3}))+
+    tr(560,tc(1800,'',{vm:'c'})+tc(7272,'接待单位提供车辆'+ck(0)+'\u3000\u3000私车'+ck(r.md==='私车'),{sp:3}))+
+    tr(560,tc(1800,'用餐补助')+tc(2400,fmtN(num(r.ml))+'元')+tc(1800,'交通补助')+tc(3072,fmtN(num(r.tf))+'元'))+
+    tr(560,tc(1800,'报销金额合计')+tc(7272,fmtN(sub(r))+'元',{sp:3,j:'left'}))+
+    tr(900,tc(1800,'其他事项说明')+tc(7272,r.ot,{sp:3,j:'left'}))+
+    tr(700,tc(1800,'下乡人签字')+tc(2400,'')+tc(1800,'证明人签字')+tc(3072,''))+
+    tr(900,tc(1800,'分管领导签字')+tc(7272,'',{sp:3}))+
+    tr(560,tc(9072,'备注：本表由下乡人如实填报，并对真实性负责。',{sp:4,j:'left'})));
+}
+function formC(r,i,R){const{para,tc,tr,tbl}=R;
+  return para('附件2',{s:21,pb:i>0})+para(`${org()}领导班子成员下乡报备表`,{j:'center',s:36,b:1,a:200})+tbl(G2,
+    tr(700,tc(1800,'姓名（签字）')+tc(2900,'')+tc(1500,'职务')+tc(2872,cfg.jb))+
+    tr(700,tc(1800,'下乡时间')+tc(2900,span(r))+tc(1500,'随行人数')+tc(2872,''))+
+    tr(1400,tc(1800,'下乡事由')+tc(7272,r.rs,{sp:3,j:'left'}))+
+    tr(700,tc(1800,'使用车辆')+tc(7272,ck(r.md==='公共交通')+'公共交通\u3000\u3000'+ck(r.md==='私车')+'私车\u3000\u3000'+ck(r.md==='公车')+'公车',{sp:3})));
+}
+const XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+function docx(body){
+  const z=new JSZip();
+  z.file('[Content_Types].xml',XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels',XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml',XH+`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+async function formsOut(){
+  if(!window.JSZip){uiAlert('压缩组件未加载，请刷新后重试');return}
+  if(!needName())return;
+  const rs=inMonth();if(!rs.length){uiAlert('该月份没有记录');return}
+  toast('正在生成申报表…','busy',0);
+  const z=new JSZip(),mm=monNum();
+  if(cfg.rl==='领导班子成员')z.file('领导班子成员下乡报备表.docx',await docx(rs.map((r,i)=>formC(r,i,WD)).join('')));
+  else z.file('下乡申请表.docx',await docx(rs.map((r,i)=>formA(r,i,WD)).join('')));
+  z.file('下乡补助审批表.docx',await docx(rs.map((r,i)=>formB(r,i,WD)).join('')));
+  const blob=await z.generateAsync({type:'blob'});
+  hideToast();
+  if(await out(new File([blob],`${safeName(cfg.name)}${mm}月份下乡申报表.zip`,{type:'application/zip'})))toast('已生成申报表 Word 压缩包');
+}
+$('#bx').onclick=guard($('#bx'),exp);
+$('#bz').onclick=guard($('#bz'),zipOut);
+$('#bd').onclick=guard($('#bd'),formsOut);
+
+/* ---------------- 预览 ---------------- */
+function sumHTML(rs){
+  const n=rs.length,dy={'私车':0,'公车':0,'公共交通':0},td=(v,x='')=>`<td${x?' '+x:''}>${esc(v)}</td>`,sm=f=>round2(rs.reduce((a,r)=>a+f(r),0));
+  const b=rs.map((r,i)=>{const pub=r.md==='公共交通';if(MODES.includes(r.md))dy[r.md]+=num(r.dy);
+    return `<tr data-id="${r.id}">${i?'':td(1,`rowspan="${n}" class="f-t"`)}${i?'':td(cfg.name,`rowspan="${n}" class="f-f"`)}${td(`${cn(r.s)}至\n${cn(r.e)}`,'class="f-t"')}${td(r.rs,'class="f-f"')}${td(r.md,'class="f-f"')}${td(pub?'':r.pl,'class="f-s"')}${td(pub?'':r.md==='公车'?'否':r.pv,'class="f-s"')}${td(r.cp,'class="f-f"')}${td(num(r.tf),'class="f-t"')}${td(num(r.ml),'class="f-t"')}${td(sub(r),'class="f-t"')}${td(num(r.dy),'class="f-t"')}${td(r.nt,'class="f-s"')}</tr>`}).join('');
+  return `<div class="sum-paper" style="width:${Math.round(COLW.reduce((a,c)=>a+c)*7)+48}px"><div style="text-align:center;font:400 32px var(--f-song);padding:12px">${esc(org())}${monNum()}月份下乡汇总表</div>`
+    +`<table class="st"><colgroup>${COLW.map(w=>`<col style="width:${Math.round(w*7)}px">`).join('')}</colgroup><tr style="height:100px">${HEAD.map(h=>td(h,'class="f-t"')).join('')}</tr>${b}`
+    +`<tr style="height:104px">${td('')}${td('')}${td('小计','colspan="6" class="f-t"')}${td(sm(r=>num(r.tf)),'class="f-t"')}${td(sm(r=>num(r.ml)),'class="f-t"')}${td(sm(sub),'class="f-t"')}${td(`私车：${fmtN(dy['私车'])}天，\n公车：${fmtN(dy['公车'])}天，\n公共交通：${fmtN(dy['公共交通'])}天。`,'class="f-f"')}${td('')}</tr>`
+    +`<tr><td colspan="13" class="f-t" style="height:140px;white-space:pre">汇总人签字：${' '.repeat(30)}公司分管领导签字：${' '.repeat(26)}单位负责人签字：</td></tr></table>`
+    +`<p style="font:21px var(--f-fang);text-align:center;margin:10px 0 0">${NOTE}</p></div>`;
+}
+/* 用 transform 缩放（而非 zoom），并按缩放比例补偿线宽，保证 iPhone 上框线清晰 */
+function fitStage(st,inner,z,bw){
+  st.style.setProperty('--bdw',bw+'px');st.firstElementChild.style.transform=`scale(${z})`;
+  st.style.width=Math.ceil(inner.offsetWidth*z)+'px';st.style.height=Math.ceil(inner.offsetHeight*z)+'px';
+}
+let pidx=0,sumZoomed=false;
+function pvDraw(dir=0){
+  const rs=inMonth(),k=$('#pvk').value,c=$('#pvc'),w=Math.max(240,c.clientWidth-24);
+  if(!rs.length){
+    c.innerHTML='<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><h3>该月份没有可预览的记录</h3><p>请先新增下乡记录后再查看汇总表或申报表</p></div>';
+    $('#pvn').hidden=true;$('#pve').style.visibility='hidden';return;
+  }
+  if(k==='下乡汇总表'){
+    $('#pvn').hidden=true;$('#pve').style.visibility='hidden';
+    c.innerHTML=`<div class="pv-tip"><span>${sumZoomed?'左右滑动查看细节':'点击任意行可直接编辑'}</span><button type="button" id="pv-zm">${sumZoomed?'适应屏幕':'放大细节'}</button></div><div class="pv-stage"><div class="pv-scale">${sumHTML(rs)}</div></div>`;
+    const st=c.querySelector('.pv-stage'),inner=st.querySelector('.sum-paper'),fit=Math.min(1,w/inner.offsetWidth),z=sumZoomed?Math.max(.55,fit):fit;
+    fitStage(st,inner,z,z<.35?2.5:z<.7?2:1);
+    $('#pv-zm').onclick=()=>{sumZoomed=!sumZoomed;pvDraw()};
+    return;
+  }
+  pidx=Math.max(0,Math.min(pidx,rs.length-1));
+  const f=k==='下乡补助审批表'?formB:k.startsWith('领导')?formC:formA;
+  c.innerHTML=`<div class="pv-stage${dir>0?' pg-l':dir<0?' pg-r':''}"><div class="pv-scale"><div class="pgx">${f(rs[pidx],0,HT)}</div></div></div>`;
+  const st=c.querySelector('.pv-stage'),inner=st.querySelector('.pgx'),z=Math.min(1,w/inner.offsetWidth);
+  fitStage(st,inner,z,z<.65?2:1);
+  $('#pvn').hidden=false;$('#pve').style.visibility='visible';
+  $('#pvl').textContent=`第 ${pidx+1} / ${rs.length} 份`;
+  $('#pvp').disabled=pidx<=0;$('#pvx').disabled=pidx>=rs.length-1;
+}
+function pvGo(d){const n=inMonth().length,i=pidx+d;if(i<0||i>=n)return;pidx=i;pvDraw(d);$('#pvc').scrollTop=0}
+$('#bv').onclick=()=>{
+  $('#pvk').innerHTML=['下乡汇总表',cfg.rl==='领导班子成员'?'领导班子成员下乡报备表':'下乡申请表','下乡补助审批表'].map(k=>`<option>${k}</option>`).join('');
+  pidx=0;sumZoomed=false;openOv('#ovp');$('#pvc').scrollTop=0;pvDraw();
+};
+$('#pvk').onchange=()=>{pidx=0;sumZoomed=false;$('#pvc').scrollTop=0;pvDraw()};
+$('#pvb').onclick=()=>closeOv('#ovp');
+$('#pvp').onclick=()=>pvGo(-1);
+$('#pvx').onclick=()=>pvGo(1);
+$('#pve').onclick=()=>{const r=inMonth()[pidx];if(r){closeOv('#ovp');edit(r)}};
+$('#pvc').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const r=recs.find(x=>String(x.id)===tr.dataset.id);if(r){closeOv('#ovp');edit(r)}});
+{let p0=null;const c=$('#pvc');
+  c.addEventListener('touchstart',e=>{if($('#pvk').value==='下乡汇总表'||e.touches.length!==1){p0=null;return}p0=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+  c.addEventListener('touchend',e=>{if(!p0)return;const t=e.changedTouches[0],dx=t.clientX-p0[0],dy=t.clientY-p0[1];p0=null;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)pvGo(dx<0?1:-1)},{passive:true});
+}
+window.addEventListener('resize',debounce(()=>{if(isOpen('#ovp'))pvDraw()},160));
+
+/* ---------------- 分享 ---------------- */
+let shScope='month',shSel=new Set();
+const shPool=()=>shScope==='month'?inMonth():[...recs].sort((a,b)=>a.s<b.s?1:a.s>b.s?-1:0);
+const CHK='<span class="pick-chk"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>';
+function renderSh(){
+  const pool=shPool();
+  segSet($('#sh-scope'),shScope);
+  $('#sh-list').innerHTML=pool.length?pool.map(r=>`<div class="pick-item${shSel.has(r.id)?' on':''}" data-id="${r.id}">${CHK}
+      <div class="pick-m"><div class="pick-t">${esc(r.s.slice(0,10))} · ${esc(r.ad||r.rs)}</div>
+      <div class="pick-s">${esc(r.rs)} · ${esc(r.md)}${r.pl?' '+esc(r.pl):''} · ¥${fmtN(sub(r))}</div></div></div>`).join('')
+    :'<div class="empty" style="padding:32px 16px"><p>当前范围暂无可分享的记录</p></div>';
+  const allOn=pool.length>0&&pool.every(r=>shSel.has(r.id));
+  $('#sh-all').textContent=allOn?'取消全选':'全选';
+  $('#sh-ok').textContent=`导出 (${shSel.size})`;$('#sh-ok').disabled=shSel.size===0;
+}
+$('#bsh').onclick=()=>{
+  if(!recs.length){toast('还没有可分享的记录','info');return}
+  shScope='month';shSel=new Set(inMonth().map(r=>r.id));
+  if(!shSel.size){shScope='all';shSel=new Set(recs.map(r=>r.id))}
+  renderSh();openOv('#ov-sh');$('#ov-sh .sc').scrollTop=0;
+};
+$('#sh-c').onclick=()=>closeOv('#ov-sh');
+$('#sh-scope').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||b.dataset.v===shScope)return;shScope=b.dataset.v;renderSh()};
+$('#sh-all').onclick=()=>{const pool=shPool(),allOn=pool.length>0&&pool.every(r=>shSel.has(r.id));pool.forEach(r=>allOn?shSel.delete(r.id):shSel.add(r.id));renderSh()};
+$('#sh-list').onclick=e=>{const it=e.target.closest('.pick-item');if(!it)return;const id=Number(it.dataset.id);shSel.has(id)?shSel.delete(id):shSel.add(id);renderSh()};
+$('#sh-ok').onclick=async()=>{
+  const chosen=sortRecs(recs.filter(r=>shSel.has(r.id)));
+  if(!chosen.length)return toast('请先选择要分享的记录','info');
+  const pkg={format:'xiaxiang-share',version:1,exportedAt:new Date().toISOString().slice(0,19),from:{name:cfg.name||'',org:cfg.org||''},recs:chosen};
+  const ok=await out(new File([JSON.stringify(pkg,null,2)],`下乡记录分享${cfg.name?'-'+safeName(cfg.name):''}-${ymd()}.json`,{type:'application/json'}));
+  if(ok){closeOv('#ov-sh');toast(`已导出 ${chosen.length} 条记录分享文件`)}
+};
+
+/* ---------------- 冲突检测与合并导入 ---------------- */
+const isOverlap=(a,b)=>Boolean(a&&b&&a.s&&a.e&&b.s&&b.e&&a.s<b.e&&b.s<a.e);
+function findConflicts(item,list,excludeId=null,checkId=true){
+  const byId=[],byTime=[];
+  for(const r of list){
+    if(excludeId!=null&&String(r.id)===String(excludeId))continue;
+    if(checkId&&item.id&&String(r.id)===String(item.id))byId.push(r);
+    else if(isOverlap(item,r))byTime.push(r);
+  }
+  return {byId,byTime,all:[...byId,...byTime]};
+}
+let imData=[],imSel=new Set(),imDupMode='skip',imBad=0,imFrom={name:'未署名',org:''};
+function renderIm(){
+  const comp=$('#im-comp').checked;let cfCnt=0;
+  segSet($('#im-dup'),imDupMode);
+  const rows=imData.map((r,idx)=>{
+    const cf=findConflicts(r,recs,null,!comp),hasT=cf.byTime.length>0,hasI=cf.byId.length>0;
+    if(hasT||hasI)cfCnt++;
+    const cls=hasT?'st-err':hasI?'st-dup':'st-new',txt=hasT?'时间冲突':hasI?'已存在':'新增';
+    const warn=hasT?`<div class="pick-warn">⚠ 与本地 ${esc(fmtRange(cf.byTime[0]))}（${esc(cf.byTime[0].ad||cf.byTime[0].rs)}）时间重叠</div>`:'';
+    return `<div class="pick-item${imSel.has(idx)?' on':''}" data-idx="${idx}">${CHK}
+      <div class="pick-m"><div class="pick-t">${esc(fmtRange(r))} · ${esc(r.ad||r.rs)}</div>
+      <div class="pick-s">${esc(r.rs)} · ${esc(r.md)}${r.pl?' '+esc(r.pl):''} · ¥${fmtN(sub(r))}</div>${warn}</div>
+      <span class="st-tag ${cls}">${txt}</span></div>`;
+  }).join('');
+  $('#im-meta').innerHTML=`来源：<b>${esc(imFrom.name)}</b>${imFrom.org?'（'+esc(imFrom.org)+'）':''}<br>共 <b>${imData.length}</b> 条有效记录（新增 <b>${imData.length-cfCnt}</b> 条，冲突 <b>${cfCnt}</b> 条）${imBad?`<br>另有 <b>${imBad}</b> 条格式无效，已自动忽略`:''}`;
+  $('#im-dup-row').hidden=cfCnt===0;
+  $('#im-list').innerHTML=rows;
+  $('#im-all').textContent=imData.length>0&&imSel.size===imData.length?'取消全选':'全选';
+  $('#im-ok').textContent=`导入 (${imSel.size})`;$('#im-ok').disabled=imSel.size===0;
+}
+$('#bim').onclick=()=>$('#fim').click();
+$('#fim').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(x){return uiAlert('分享文件无法识别，请确认是有效的 JSON 文件')}
+  const raw=Array.isArray(d)?d:(d&&Array.isArray(d.recs)?d.recs:null);
+  if(!raw||!raw.length)return uiAlert('文件中没有可导入的下乡记录');
+  imData=raw.map(normRec).filter(Boolean);imBad=raw.length-imData.length;
+  if(!imData.length)return uiAlert('文件中的记录格式均无效，无法导入');
+  imSel=new Set(imData.map((_,i)=>i));imDupMode='skip';$('#im-comp').checked=false;
+  const fr=d&&!Array.isArray(d)?(d.from||d.cfg||{}):{};
+  imFrom={name:String(fr.name||'未署名'),org:String(fr.org||'')};
+  renderIm();openOv('#ov-im');$('#ov-im .sc').scrollTop=0;
+};
+$('#im-c').onclick=()=>closeOv('#ov-im');
+$('#im-dup').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||b.dataset.v===imDupMode)return;imDupMode=b.dataset.v;renderIm()};
+$('#im-comp').onchange=renderIm;
+$('#im-all').onclick=()=>{imSel=imSel.size===imData.length?new Set():new Set(imData.map((_,i)=>i));renderIm()};
+$('#im-list').onclick=e=>{const it=e.target.closest('.pick-item');if(!it)return;const i=Number(it.dataset.idx);imSel.has(i)?imSel.delete(i):imSel.add(i);renderIm()};
+$('#im-ok').onclick=async()=>{
+  const comp=$('#im-comp').checked,picked=imData.filter((_,i)=>imSel.has(i));
+  for(let i=0;i<picked.length;i++)for(let j=i+1;j<picked.length;j++)if(isOverlap(picked[i],picked[j]))
+    return uiAlert(`勾选的记录之间存在时间重叠：\n${fmtRange(picked[i])}（${picked[i].ad||picked[i].rs}）\n与\n${fmtRange(picked[j])}（${picked[j].ad||picked[j].rs}）\n\n请取消勾选其中一条后再导入。`,'无法导入');
+  let added=0,updated=0,skipped=0;const moves=[];
+  for(const raw of picked){
+    const cf=findConflicts(raw,recs,null,!comp),item={...raw};
+    if(comp){if(item.md==='私车'){item.pv='否';item.cp='';item.tf='0'}item.id=newId()}
+    else{item.id=raw.id||newId();lastId=Math.max(lastId,item.id)}
+    if(cf.all.length){
+      if(imDupMode==='skip'){skipped++;continue}
+      const drop=new Set(cf.all);recs=recs.filter(r=>!drop.has(r));
+      cf.all.forEach(x=>{if(x.id!==item.id)moves.push([x.id,item.id])});
+      updated++;
+    }else added++;
+    recs.push(item);
+  }
+  if(!save())return;
+  /* 被覆盖记录的照片迁移到新记录，避免成为孤儿数据 */
+  if(moves.length){try{const all=await phAll();for(const [from,to] of moves)for(const p of all)if(p.rid==from)await phPut({...p,rid:to})}catch(e){}}
+  closeOv('#ov-im');render({anim:true});
+  const msg=[added?`新增 ${added} 条`:'',updated?`覆盖 ${updated} 条`:'',skipped?`跳过 ${skipped} 条`:''].filter(Boolean).join('，');
+  toast(msg?`同步完成：${msg}`:'未导入任何记录',msg?'ok':'info',2800);
+};
+
+/* ---------------- 弹层通用绑定 ---------------- */
+['#ov','#ov2','#ov3','#ov4','#ov-sh','#ov-im','#ovp'].forEach(s=>{
+  const el=$(s);el.addEventListener('click',e=>{if(e.target===el)reqClose(s)});bindDrag(s);
+});
+
+/* ---------------- 月份切换 ---------------- */
+$('#mon').onchange=()=>{if(!/^\d{4}-\d{2}$/.test($('#mon').value))$('#mon').value=ymd().slice(0,7);render({anim:true})};
+$('#mprev').onclick=()=>stepMonth(-1);
+$('#mnext').onclick=()=>stepMonth(1);
+{let x0=null,y0=0;const h=$('#hero');
+  h.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,button')){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  h.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    if(Math.abs(dx)>56&&Math.abs(dx)>Math.abs(dy)*1.6)stepMonth(dx<0?1:-1)},{passive:true});
+}
+
+/* ---------------- 初始化 ---------------- */
+$('#ver').textContent=`版本：${APP_VER}`;
+$('#mon').value=ymd().slice(0,7);
+render();
+if(!cfg.name)setTimeout(cfgOpen,380);
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+  }).catch(()=>{});
+}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
