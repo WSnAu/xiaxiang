@@ -545,6 +545,46 @@ button.rd:hover{background:var(--rd-s)}
 
 @keyframes up{from{transform:translateY(36px);opacity:0}}
 @keyframes fd{from{opacity:0}}
+
+/* Share & Merge Import */
+.sec-acts{display:inline-flex;align-items:center;gap:6px}
+.sec-btn{
+  border:1px solid var(--bdr);background:var(--card);color:var(--tx);
+  height:28px;padding:0 10px;border-radius:99px;
+  font-size:12px;font-weight:600;
+  display:inline-flex;align-items:center;gap:4px;
+  box-shadow:var(--sh-sm);
+}
+.sec-btn:hover{background:var(--card2);border-color:rgba(22,104,220,.25)}
+.sec-btn svg.ic{width:13px;height:13px;color:var(--bl)}
+.pick-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 2px 10px}
+.pick-bar .seg{flex:none;width:156px}
+.pick-all{border:0;background:var(--bl-s);color:var(--bl);padding:5px 11px;border-radius:8px;font-size:12.5px;font-weight:600}
+.pick-item{
+  display:flex;align-items:center;gap:11px;padding:11px 13px;
+  border-top:.5px solid var(--sep);cursor:pointer;user-select:none;
+}
+.pick-item:first-child{border-top:0}
+.pick-item:active{background:var(--fill)}
+.pick-chk{
+  width:20px;height:20px;border-radius:6px;flex:none;
+  border:1.8px solid var(--t3);display:flex;align-items:center;justify-content:center;
+  transition:all .15s;color:#fff;
+}
+.pick-item.on .pick-chk{background:var(--bl);border-color:var(--bl)}
+.pick-chk svg.ic{width:13px;height:13px;stroke-width:2.8;opacity:0}
+.pick-item.on .pick-chk svg.ic{opacity:1}
+.pick-m{flex:1;min-width:0}
+.pick-t{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-s{font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.st-tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;flex:none}
+.st-new{background:var(--gn-s);color:var(--gn)}
+.st-dup{background:var(--or-s);color:var(--or)}
+.imp-meta{
+  background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-md);
+  padding:11px 13px;margin:12px 0;font-size:13px;color:var(--t2);line-height:1.5;
+}
+.imp-meta b{color:var(--tx)}
 </style></head><body>
 
 <nav class="nav">
@@ -613,9 +653,19 @@ button.rd:hover{background:var(--rd-s)}
   </section>
 
   <div class="sec-h">
-    <span class="sec-t">本月行程明细</span>
-    <span class="sec-c" id="sum"></span>
+    <span class="sec-t">本月行程明细 <span class="sec-c" id="sum"></span></span>
+    <div class="sec-acts">
+      <button type="button" class="sec-btn" id="bsh">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        分享
+      </button>
+      <button type="button" class="sec-btn" id="bim">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        导入
+      </button>
+    </div>
   </div>
+  <input type="file" id="fim" accept=".json,application/json" hidden>
   <div id="list" class="grp"></div>
 </main>
 
@@ -855,6 +905,54 @@ button.rd:hover{background:var(--rd-s)}
       </div>
     </div>
     <div class="gf">所有照片的类型都是导入前选择的类型；时间取每张照片自己的拍摄时间。导入后可点开单张修改类型、时间和地址。</div>
+  </div>
+</div></div>
+
+<!-- Share Select Overlay -->
+<div id="ov-sh" class="ov" hidden><div class="sh">
+  <div class="grab"></div>
+  <div class="sh-h">
+    <button class="tbb" id="sh-c">取消</button>
+    <b>批量选择分享</b>
+    <button class="tbb b" id="sh-ok">导出 (0)</button>
+  </div>
+  <div class="sc">
+    <div class="pick-bar">
+      <div class="seg" id="sh-scope">
+        <button type="button" class="on" data-v="month">当前月</button>
+        <button type="button" data-v="all">全部记录</button>
+      </div>
+      <button type="button" class="pick-all" id="sh-all">全选</button>
+    </div>
+    <div id="sh-list" class="grp"></div>
+    <div class="gf">导出的 JSON 分享文件仅含文字记录（不含照片），发给同事或自己电脑后点击“导入”即可合并同步。</div>
+  </div>
+</div></div>
+
+<!-- Merge Import Overlay -->
+<div id="ov-im" class="ov" hidden><div class="sh">
+  <div class="grab"></div>
+  <div class="sh-h">
+    <button class="tbb" id="im-c">取消</button>
+    <b>导入并合并数据</b>
+    <button class="tbb b" id="im-ok">确认导入</button>
+  </div>
+  <div class="sc">
+    <div class="imp-meta" id="im-meta"></div>
+    <div class="gh"><span>合并选项</span></div>
+    <div class="grp">
+      <div class="row-seg" id="im-dup-row">
+        <label>重复记录</label>
+        <div class="seg" id="im-dup">
+          <button type="button" class="on" data-v="skip">跳过已存在</button>
+          <button type="button" data-v="overwrite">覆盖更新</button>
+        </div>
+      </div>
+      <div class="row"><label for="im-comp" style="flex:1">按“同行人”模式导入</label><input type="checkbox" class="sw" id="im-comp"></div>
+    </div>
+    <div class="gf" id="im-comp-tip">开启后，私车记录将自动设为非车辆提供者并清空随行人员与交通补贴，同时保留原行程、事由与伙食补贴（不覆盖你的个人设置）。</div>
+    <div class="gh"><span>勾选要导入的记录</span><button type="button" class="pick-all" id="im-all">全选</button></div>
+    <div id="im-list" class="grp"></div>
   </div>
 </div></div>
 
@@ -1296,6 +1394,152 @@ $('#pvp').onclick=()=>{if(pidx>0){pidx--;pvDraw()}};
 $('#pvx').onclick=()=>{if(pidx<inMonth().length-1){pidx++;pvDraw()}};
 $('#pve').onclick=()=>{const r=inMonth()[pidx];if(r){$('#ovp').hidden=true;edit(r)}};
 $('#pvc').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r){$('#ovp').hidden=true;edit(recs.find(x=>x.id==r.dataset.id))}};
+/* Share & Merge Import */
+let shScope='month',shSel=new Set(),imData=[],imSel=new Set(),imDupMode='skip';
+function shPool(){
+  return shScope==='month'?inMonth():[...recs].sort((a,b)=>a.s<b.s?1:a.s>b.s?-1:0);
+}
+function renderSh(){
+  const pool=shPool();
+  $('#sh-scope').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===shScope));
+  if(!pool.length){
+    $('#sh-list').innerHTML='<div class="empty" style="padding:32px 16px"><p>当前范围暂无可分享的记录</p></div>';
+  }else{
+    $('#sh-list').innerHTML=pool.map(r=>{
+      const on=shSel.has(r.id);
+      return `<div class="pick-item${on?' on':''}" data-id="${r.id}">
+        <span class="pick-chk"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <div class="pick-m">
+          <div class="pick-t">${r.s.slice(0,10)} · ${esc(r.ad||r.rs)}</div>
+          <div class="pick-s">${esc(r.rs)} · ${r.md}${r.pl?' '+esc(r.pl):''} · ¥${fmtN(sub(r))}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  const allOn=pool.length>0&&pool.every(r=>shSel.has(r.id));
+  $('#sh-all').textContent=allOn?'取消全选':'全选';
+  $('#sh-ok').textContent=`导出 (${shSel.size})`;
+  $('#sh-ok').disabled=shSel.size===0;
+  $('#sh-ok').style.opacity=shSel.size?1:.45;
+}
+$('#bsh').onclick=()=>{
+  shScope='month';
+  shSel=new Set(inMonth().map(r=>r.id));
+  if(!shSel.size&&recs.length){shScope='all';shSel=new Set(recs.map(r=>r.id))}
+  $('#ov-sh').hidden=false;renderSh();
+};
+$('#sh-c').onclick=()=>$('#ov-sh').hidden=true;
+$('#sh-scope').onclick=e=>{
+  const b=e.target.closest('button[data-v]');if(!b)return;
+  shScope=b.dataset.v;renderSh();
+};
+$('#sh-all').onclick=()=>{
+  const pool=shPool(),allOn=pool.length>0&&pool.every(r=>shSel.has(r.id));
+  pool.forEach(r=>allOn?shSel.delete(r.id):shSel.add(r.id));
+  renderSh();
+};
+$('#sh-list').onclick=e=>{
+  const it=e.target.closest('.pick-item');if(!it)return;
+  const id=Number(it.dataset.id);
+  shSel.has(id)?shSel.delete(id):shSel.add(id);
+  renderSh();
+};
+$('#sh-ok').onclick=async()=>{
+  const chosen=recs.filter(r=>shSel.has(r.id)).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
+  if(!chosen.length)return toast('请先选择要分享的记录');
+  const pkg={format:'xiaxiang-share',version:1,exportedAt:new Date().toISOString().slice(0,19),from:{name:cfg.name||'',org:cfg.org||''},recs:chosen};
+  const tag=cfg.name?`-${cfg.name}`:'';
+  await out(new File([JSON.stringify(pkg,null,2)],`下乡记录分享${tag}-${today()}.json`,{type:'application/json'}));
+  $('#ov-sh').hidden=true;
+  toast(`已导出 ${chosen.length} 条记录分享文件`);
+};
+
+function renderIm(){
+  const existIds=new Set(recs.map(r=>String(r.id)));
+  const comp=$('#im-comp').checked;
+  $('#im-dup').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===imDupMode));
+  const dupCnt=imData.filter(r=>existIds.has(String(r.id))).length;
+  $('#im-dup-row').hidden=comp||dupCnt===0;
+  $('#im-list').innerHTML=imData.map((r,idx)=>{
+    const on=imSel.has(idx),dup=!comp&&existIds.has(String(r.id));
+    return `<div class="pick-item${on?' on':''}" data-idx="${idx}">
+      <span class="pick-chk"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+      <div class="pick-m">
+        <div class="pick-t">${(r.s||'').slice(0,10)} · ${esc(r.ad||r.rs)}</div>
+        <div class="pick-s">${esc(r.rs)} · ${r.md}${r.pl?' '+esc(r.pl):''} · ¥${fmtN(sub(r))}</div>
+      </div>
+      <span class="st-tag ${dup?'st-dup':'st-new'}">${dup?'已存在':'新增'}</span>
+    </div>`;
+  }).join('');
+  const allOn=imData.length>0&&imSel.size===imData.length;
+  $('#im-all').textContent=allOn?'取消全选':'全选';
+  $('#im-ok').textContent=`导入 (${imSel.size})`;
+  $('#im-ok').disabled=imSel.size===0;
+  $('#im-ok').style.opacity=imSel.size?1:.45;
+}
+$('#bim').onclick=()=>$('#fim').click();
+$('#fim').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    const arr=Array.isArray(d)?d:(Array.isArray(d.recs)?d.recs:null);
+    if(!arr||!arr.length)return alert('文件中没有可导入的下乡记录');
+    imData=arr.filter(r=>r&&r.s&&r.e&&r.rs);
+    if(!imData.length)return alert('记录格式无效');
+    imSel=new Set(imData.map((_,i)=>i));
+    imDupMode='skip';
+    $('#im-comp').checked=false;
+    const fromName=(d.from&&d.from.name)||(d.cfg&&d.cfg.name)||'未署名';
+    const fromOrg=(d.from&&d.from.org)||(d.cfg&&d.cfg.org)||'';
+    const existIds=new Set(recs.map(r=>String(r.id)));
+    const dupCnt=imData.filter(r=>existIds.has(String(r.id))).length;
+    $('#im-meta').innerHTML=`来源：<b>${esc(fromName)}</b>${fromOrg?'（'+esc(fromOrg)+'）':''}<br>共包含 <b>${imData.length}</b> 条记录（新增 <b>${imData.length-dupCnt}</b> 条，本地已存在 <b>${dupCnt}</b> 条）`;
+    $('#ov-im').hidden=false;renderIm();
+  }catch(x){alert('分享文件无法识别，请确认是有效的 JSON 文件')}
+};
+$('#im-c').onclick=()=>$('#ov-im').hidden=true;
+$('#im-dup').onclick=e=>{
+  const b=e.target.closest('button[data-v]');if(!b)return;
+  imDupMode=b.dataset.v;renderIm();
+};
+$('#im-comp').onchange=renderIm;
+$('#im-all').onclick=()=>{
+  const allOn=imSel.size===imData.length;
+  imSel=allOn?new Set():new Set(imData.map((_,i)=>i));
+  renderIm();
+};
+$('#im-list').onclick=e=>{
+  const it=e.target.closest('.pick-item');if(!it)return;
+  const idx=Number(it.dataset.idx);
+  imSel.has(idx)?imSel.delete(idx):imSel.add(idx);
+  renderIm();
+};
+$('#im-ok').onclick=()=>{
+  const comp=$('#im-comp').checked;
+  let added=0,updated=0,skipped=0,seq=Date.now();
+  imData.forEach((raw,idx)=>{
+    if(!imSel.has(idx))return;
+    const item={};F.forEach(k=>item[k]=raw[k]??'');
+    if(comp){
+      if(item.md==='私车'){item.pv='否';item.cp='';item.tf='0'}
+      item.id=++seq;
+      recs.push(item);added++;
+      return;
+    }
+    const id=raw.id||++seq;
+    item.id=id;
+    const exist=recs.find(r=>String(r.id)===String(id));
+    if(exist){
+      if(imDupMode==='overwrite'){Object.assign(exist,item);updated++}
+      else skipped++;
+    }else{recs.push(item);added++}
+  });
+  save();$('#ov-im').hidden=true;render();
+  const msg=[added?`新增 ${added} 条`:'',updated?`更新 ${updated} 条`:'',skipped?`跳过 ${skipped} 条`:''].filter(Boolean).join('，');
+  toast(msg?`同步完成：${msg}`:'未导入任何记录');
+};
+['#ov-sh','#ov-im'].forEach(sel=>{$(sel).onclick=e=>{if(e.target===$(sel))$(sel).hidden=true}});
+
 /*P2*/
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('#bd').onclick=formsOut;
