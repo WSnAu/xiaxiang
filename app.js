@@ -4,11 +4,12 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v10';
+const APP_VER='v11';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
 const ROLES=['普通员工','科室负责人','领导班子成员'];
 const F=['s','e','ad','rs','md','pl','pv','cp','tf','ml','dy','nt','ot'];
+const JSZIP_SRC=['jszip.min.js'];
 const EXCEL_SRC=['exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'];
 
 /* ---------------- 基础工具 ---------------- */
@@ -121,16 +122,20 @@ const uiConfirm=(msg,o={})=>dialog({msg,cancel:'取消',...o});
 /* ---------------- 弹层管理：打开/关闭动画、滚动锁定、下拉关闭、ESC ---------------- */
 const ovStack=[],ovClose={};
 const isOpen=sel=>{const el=$(sel);return !el.hidden&&!el.classList.contains('closing')};
-function syncLock(){document.documentElement.classList.toggle('lock',ovStack.length>0)}
+function syncLock(){
+  const d=document.documentElement;
+  d.classList.toggle('lock',ovStack.length>0);
+  d.classList.toggle('has-sheet',ovStack.some(s=>!$(s).classList.contains('full')));
+}
 function openOv(sel){
-  const el=$(sel);clearTimeout(el._ct);el.classList.remove('closing');
+  const el=$(sel);clearTimeout(el._ct);el.classList.remove('closing');el.style.backgroundColor='';
   const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}
   el.hidden=false;
   const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);ovStack.push(sel);syncLock();
 }
 function closeOv(sel){
   const el=$(sel);if(el.hidden||el.classList.contains('closing'))return;
-  const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);
+  const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);el.style.backgroundColor='';
   const fin=()=>{el.hidden=true;el.classList.remove('closing');const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}syncLock()};
   if(reduced())return fin();
   el.classList.add('closing');el._ct=setTimeout(fin,270);
@@ -142,8 +147,17 @@ function bindDrag(sel){
   const down=e=>{if(e.button>0||e.target.closest('button,input,select,textarea,a'))return;
     pid=e.pointerId;y0=e.clientY;dy=0;t0=performance.now();sh.style.transition='none';
     try{e.currentTarget.setPointerCapture(pid)}catch(_){}};
-  const move=e=>{if(e.pointerId!==pid)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=dy?`translateY(${dy}px)`:''};
-  const up=e=>{if(e.pointerId!==pid)return;pid=null;sh.style.transition='';
+  const move=e=>{if(e.pointerId!==pid)return;
+    const raw=e.clientY-y0;
+    if(raw>=0){
+      dy=raw;sh.style.transform=dy?`translateY(${dy}px)`:'';
+      const p=Math.min(1,dy/360);ov.style.backgroundColor=`rgba(0,0,0,${(.42*(1-p)).toFixed(3)})`;
+    }else{
+      dy=0;const up=-Math.log1p(-raw/48)*18;
+      sh.style.transform=`translateY(${up.toFixed(1)}px)`;ov.style.backgroundColor='';
+    }
+  };
+  const up=e=>{if(e.pointerId!==pid)return;pid=null;sh.style.transition='';ov.style.backgroundColor='';
     const v=dy/Math.max(1,performance.now()-t0);
     if(dy>110||(v>.5&&dy>24))reqClose(sel).then(()=>{if(isOpen(sel))sh.style.transform=''});
     else sh.style.transform=''};
@@ -183,7 +197,11 @@ function countTo(el,to,fmt,dec){
     el.innerHTML=fmt(k<1?Math.round(v*dec)/dec:to);if(k<1)el._raf=requestAnimationFrame(step)};
   el._raf=requestAnimationFrame(step);
 }
-function syncHeader(){const p=[cfg.name,cfg.org].filter(Boolean);$('#subhd').textContent=p.length?p.join(' · '):'外勤台账与报销助手'}
+function syncHeader(){
+  const p=[cfg.name,cfg.org].filter(Boolean);
+  $('#subhd').textContent=p.length?p.join(' · '):'外勤台账与报销助手';
+  const nav=$('#nav-org');if(nav)nav.textContent=cfg.name||org();
+}
 function syncMonLabel(dir){
   const [y,m]=curMon().split('-'),s=$('#mlab span'),t=`${y}年${+m}月`;
   if(s.textContent===t)return;
@@ -652,6 +670,11 @@ function loadScript(src){
     s.onload=ok;s.onerror=()=>{delete scripts[src];s.remove();no(new Error('load'))};document.head.appendChild(s)});
   return scripts[src];
 }
+async function needJSZip(){
+  if(window.JSZip)return;
+  for(const u of JSZIP_SRC){try{await loadScript(u);if(window.JSZip)return}catch(e){}}
+  throw new Error('压缩组件加载失败，请联网后重试');
+}
 async function needExcel(){
   if(window.ExcelJS)return;
   for(const u of EXCEL_SRC){try{await loadScript(u);if(window.ExcelJS)return}catch(e){}}
@@ -719,7 +742,7 @@ async function exp(){
 
 /* ---------------- 导出：照片压缩包 ---------------- */
 async function zipOut(){
-  if(!window.JSZip){uiAlert('压缩组件未加载，请刷新后重试');return}
+  await needJSZip();
   const rs=inMonth(),all=await phAll(),mm=monNum(),nm=safeName(cfg.name),days={};
   rs.forEach(r=>all.filter(p=>p.rid==r.id).forEach(p=>(days[r.s.slice(0,10)]=days[r.s.slice(0,10)]||[]).push({...p,per:+r.s.slice(11,13)<12?'上午':'下午'})));
   const total=Object.values(days).reduce((a,x)=>a+x.length,0);
@@ -803,10 +826,10 @@ function docx(body){
   return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
 async function formsOut(){
-  if(!window.JSZip){uiAlert('压缩组件未加载，请刷新后重试');return}
   if(!needName())return;
   const rs=inMonth();if(!rs.length){uiAlert('该月份没有记录');return}
   toast('正在生成申报表…','busy',0);
+  await needJSZip();
   const z=new JSZip(),mm=monNum();
   if(cfg.rl==='领导班子成员')z.file('领导班子成员下乡报备表.docx',await docx(rs.map((r,i)=>formC(r,i,WD)).join('')));
   else z.file('下乡申请表.docx',await docx(rs.map((r,i)=>formA(r,i,WD)).join('')));
@@ -1004,9 +1027,25 @@ $('#ver').textContent=`版本：${APP_VER}`;
 $('#mon').value=ymd().slice(0,7);
 render();
 if(!cfg.name)setTimeout(cfgOpen,380);
+if('IntersectionObserver' in window&&$('#ltitle')&&$('#nav')){
+  new IntersectionObserver(([e])=>$('#nav').classList.toggle('scrolled',!e.isIntersecting),{threshold:0,rootMargin:'-44px 0px 0px 0px'}).observe($('#ltitle'));
+}
 if('serviceWorker' in navigator){
+  const hadCtrl=Boolean(navigator.serviceWorker.controller);
+  let refreshed=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl&&!refreshed)$('#upd').hidden=false});
+  $('#upd').onclick=()=>{refreshed=true;$('#upd').hidden=true;location.reload()};
   navigator.serviceWorker.register('sw.js').then(reg=>{
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
   }).catch(()=>{});
+}
+{
+  const warm=()=>{
+    const nc=navigator.connection;
+    if(nc&&(nc.saveData||/2g/.test(nc.effectiveType||'')))return;
+    ['jszip.min.js','exceljs.min.js'].forEach(u=>fetch(u).catch(()=>{}));
+  };
+  if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:4000});
+  else setTimeout(warm,2500);
 }
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});

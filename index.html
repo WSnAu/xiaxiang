@@ -6,26 +6,20 @@
 <meta name="apple-mobile-web-app-title" content="下乡记录">
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="下乡外勤台账与报销助手：行程记录、补贴统计、水印照片、汇总表与申报表一键导出">
-<meta name="theme-color" content="#f2f5fa" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=10">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest?v=11">
 <link rel="apple-touch-icon" href="icon-180.png?v=4">
 <link rel="icon" type="image/png" href="icon-192.png?v=4">
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 <title>下乡记录</title>
 </head><body>
 
-<nav class="nav">
+<div class="app-shell" id="shell">
+<nav class="nav" id="nav">
   <div class="nav-in">
-    <div class="brand">
-      <div class="brand-ic">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.2-6.5-11a6.5 6.5 0 1 1 13 0c0 5.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
-      </div>
-      <div class="brand-tx">
-        <h1>下乡记录</h1>
-        <div class="brand-sub" id="subhd">外勤台账与报销助手</div>
-      </div>
-    </div>
+    <div class="nav-l"><span class="nav-pill" id="nav-org"></span></div>
+    <div class="nav-title" aria-hidden="true">下乡记录</div>
     <div class="nav-r">
       <button class="ibtn icon-sm" id="bs" aria-label="设置" title="设置">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -40,6 +34,10 @@
 </nav>
 
 <main class="wrap">
+  <header class="lhead" id="lhead">
+    <h1 class="ltitle" id="ltitle">下乡记录</h1>
+    <div class="lsub" id="subhd">外勤台账与报销助手</div>
+  </header>
   <section class="hero" id="hero">
     <div class="mon-bar">
       <button class="m-step" id="mprev" aria-label="上个月">
@@ -96,6 +94,7 @@
   <input type="file" id="fim" accept=".json,application/json" hidden>
   <div id="list" class="grp"></div>
 </main>
+</div>
 
 <!-- 预览 -->
 <div id="ovp" class="ov full" hidden><div class="sh">
@@ -396,7 +395,7 @@
 </div></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button type="button" class="upd-pill" id="upd" hidden>新版本已就绪 · 点此刷新</button>
 
-<script src="jszip.min.js" defer></script>
-<script src="app.js?v=10" defer></script>
+<script src="app.js?v=11" defer></script>
 </body></html>
