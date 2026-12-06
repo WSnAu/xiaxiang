@@ -1,7 +1,7 @@
 /* 下乡记录 · Service Worker (v11)
    - 应用壳文件（HTML / CSS / JS / Manifest / 图标）：Stale-While-Revalidate，缓存 0ms 秒开 + 后台静默更新
    - 导出大库（jszip / exceljs）：按需加载并缓存，不阻塞首屏与安装 */
-const C='xx-v13';
+const C='xx-v14';
 const CORE=['./','index.html','app.css','app.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 const SHELL=/(\/|\.html|\/app\.js|\/app\.css|\.webmanifest)$/;
 

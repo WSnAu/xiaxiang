@@ -4,7 +4,7 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v13';
+const APP_VER='v14';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
 const ROLES=['普通员工','科室负责人','领导班子成员'];
@@ -138,7 +138,7 @@ function closeOv(sel){
   const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);el.style.backgroundColor='';
   const fin=()=>{el.hidden=true;el.classList.remove('closing');const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}syncLock()};
   if(reduced())return fin();
-  el.classList.add('closing');el._ct=setTimeout(fin,270);
+  el.classList.add('closing');el._ct=setTimeout(fin,190);
 }
 function reqClose(sel){const f=ovClose[sel];return Promise.resolve(f?f():closeOv(sel))}
 function bindDrag(sel){
