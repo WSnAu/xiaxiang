@@ -844,3 +844,35 @@ button.row.busy::before,.btn.busy::before,.tbb.busy::after{
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   html.has-sheet .app-shell{transform:none!important;border-radius:0!important;filter:none!important}
 }
+
+
+/* v13: 极简 iOS 原生风精简覆盖 */
+.nav-in{display:flex!important;justify-content:space-between;align-items:center}
+.nav-t{margin:0;font-size:19px;font-weight:700;letter-spacing:-.3px;color:var(--tx)}
+.nbtn{
+  border:0;background:transparent;color:var(--bl);
+  width:36px;height:36px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;
+}
+.nbtn:active{background:var(--fill);opacity:.65}
+.nbtn svg.ic{width:21px;height:21px}
+.nbtn.add svg.ic{width:23px;height:23px;stroke-width:2.1}
+.grp+.grp{margin-top:14px}
+.sc{padding-top:14px}
+.as-wrap{
+  width:100%;max-width:520px;
+  padding:0 10px calc(10px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:8px;
+}
+.as-grp{background:var(--card);border-radius:14px;overflow:hidden}
+.as-item{
+  width:100%;border:0;background:transparent;color:var(--bl);
+  height:52px;font-size:17px;font-weight:400;
+  border-top:.5px solid var(--sep);
+  display:flex;align-items:center;justify-content:center;
+}
+.as-item:first-child{border-top:0}
+.as-item:active{background:var(--fill)}
+.as-item.cancel{font-weight:600}
+.empty{padding:48px 20px;gap:12px}
+.empty p{font-size:14.5px;color:var(--t2)}

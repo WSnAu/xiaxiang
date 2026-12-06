@@ -8,36 +8,32 @@
 <meta name="description" content="下乡外勤台账与报销助手：行程记录、补贴统计、水印照片、汇总表与申报表一键导出">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=12">
+<link rel="manifest" href="manifest.webmanifest?v=13">
 <link rel="apple-touch-icon" href="icon-180.png?v=4">
 <link rel="icon" type="image/png" href="icon-192.png?v=4">
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="app.css?v=13">
 <title>下乡记录</title>
 </head><body>
 
 <div class="app-shell" id="shell">
 <nav class="nav" id="nav">
   <div class="nav-in">
-    <div class="nav-l"><span class="nav-pill" id="nav-org"></span></div>
-    <div class="nav-title" aria-hidden="true">下乡记录</div>
+    <h1 class="nav-t">下乡记录</h1>
     <div class="nav-r">
-      <button class="ibtn icon-sm" id="bs" aria-label="设置" title="设置">
-        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>设置</span>
+      <button class="nbtn" id="bmore" aria-label="更多操作">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
       </button>
-      <button class="ibtn pri" id="add">
+      <button class="nbtn" id="bs" aria-label="设置">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="nbtn add" id="add" aria-label="新增">
         <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        <span>新增</span>
       </button>
     </div>
   </div>
 </nav>
 
 <main class="wrap">
-  <header class="lhead" id="lhead">
-    <h1 class="ltitle" id="ltitle">下乡记录</h1>
-    <div class="lsub" id="subhd">外勤台账与报销助手</div>
-  </header>
   <section class="hero" id="hero">
     <div class="mon-bar">
       <button class="m-step" id="mprev" aria-label="上个月">
@@ -52,48 +48,32 @@
       </button>
     </div>
     <div class="kpis">
-      <div class="kpi"><div class="kpi-v" id="k-cnt">0<small>次</small></div><div class="kpi-k">下乡次数</div></div>
-      <div class="kpi"><div class="kpi-v" id="k-day">0<small>天</small></div><div class="kpi-k">累计天数</div></div>
-      <div class="kpi"><div class="kpi-v hl" id="k-amt"><small>¥</small>0</div><div class="kpi-k">补贴合计</div></div>
+      <div class="kpi"><div class="kpi-v" id="k-cnt">0<small>次</small></div><div class="kpi-k">次数</div></div>
+      <div class="kpi"><div class="kpi-v" id="k-day">0<small>天</small></div><div class="kpi-k">天数</div></div>
+      <div class="kpi"><div class="kpi-v hl" id="k-amt"><small>¥</small>0</div><div class="kpi-k">补贴</div></div>
     </div>
-    <div class="k-sub" id="k-sub" hidden></div>
   </section>
 
-  <section class="acts">
-    <button id="bv" aria-label="预览汇总表与申报表">
-      <span class="act-ic c1"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
-      <b>预览</b><small>汇总·申报</small>
-    </button>
-    <button id="bx" aria-label="导出 Excel 汇总表">
-      <span class="act-ic c2"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span>
-      <b>Excel</b><small>汇总表</small>
-    </button>
-    <button id="bz" aria-label="导出照片压缩包">
-      <span class="act-ic c3"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg></span>
-      <b>照片</b><small>压缩包</small>
-    </button>
-    <button id="bd" aria-label="导出 Word 申报表">
-      <span class="act-ic c4"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></span>
-      <b>申报表</b><small>Word</small>
-    </button>
-  </section>
-
-  <div class="sec-h">
-    <span class="sec-t">本月行程明细 <span class="sec-c" id="sum"></span></span>
-    <div class="sec-acts">
-      <button type="button" class="sec-btn" id="bsh">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-        分享
-      </button>
-      <button type="button" class="sec-btn" id="bim">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        导入
-      </button>
-    </div>
-  </div>
   <input type="file" id="fim" accept=".json,application/json" hidden>
   <div id="list" class="grp"></div>
 </main>
+</div>
+
+<!-- 导出与分享菜单 -->
+<div id="ov-act" class="ov" hidden>
+  <div class="as-wrap">
+    <div class="as-grp">
+      <button type="button" class="as-item" id="bv">预览表单</button>
+      <button type="button" class="as-item" id="bx">导出 Excel 汇总表</button>
+      <button type="button" class="as-item" id="bd">导出 Word 申报表</button>
+      <button type="button" class="as-item" id="bz">导出照片压缩包</button>
+      <button type="button" class="as-item" id="bsh">批量分享记录</button>
+      <button type="button" class="as-item" id="bim">导入分享文件</button>
+    </div>
+    <div class="as-grp">
+      <button type="button" class="as-item cancel" id="act-c">取消</button>
+    </div>
+  </div>
 </div>
 
 <!-- 预览 -->
@@ -116,26 +96,24 @@
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="cx">取消</button>
-    <b id="ed-t">新增下乡记录</b>
+    <b id="ed-t">新增</b>
     <button class="tbb b" id="ok">保存</button>
   </div>
   <div class="sc">
-    <div class="gh"><span>时间安排</span><span class="gh-r" id="dur"></span></div>
     <div class="grp">
-      <div class="row"><label for="s">开始时间</label><input type="datetime-local" id="s"></div>
-      <div class="row"><label for="e">结束时间</label><input type="datetime-local" id="e"></div>
+      <div class="row"><label for="s">开始</label><input type="datetime-local" id="s"></div>
+      <div class="row"><label for="e">结束</label><input type="datetime-local" id="e"></div>
+      <span id="dur" hidden></span>
     </div>
 
-    <div class="gh"><span>地点与事由</span></div>
     <div class="grp">
-      <div class="row"><label for="ad">下乡地点</label><input id="ad" placeholder="如：塘村乡" autocomplete="off" enterkeyhint="next"></div>
-      <div class="row ta"><textarea id="rs" rows="3" placeholder="填写具体下乡事由（必填）…"></textarea></div>
+      <div class="row"><label for="ad">地点</label><input id="ad" placeholder="下乡地点" autocomplete="off" enterkeyhint="next"></div>
+      <div class="row ta"><textarea id="rs" rows="3" placeholder="事由"></textarea></div>
     </div>
 
-    <div class="gh"><span>交通方式</span></div>
     <div class="grp">
       <div class="row-seg">
-        <label>出行方式</label>
+        <label>交通</label>
         <div class="seg" id="seg-md">
           <button type="button" data-v="公车">公车</button>
           <button type="button" data-v="私车">私车</button>
@@ -143,26 +121,25 @@
         </div>
         <select id="md" hidden><option>公车<option>私车<option>公共交通</select>
       </div>
-      <div id="gp"><div class="row"><label for="pl">车牌号</label><input id="pl" list="pls" placeholder="如：赣B12345" autocomplete="off" autocapitalize="characters"><datalist id="pls"></datalist></div></div>
+      <div id="gp"><div class="row"><label for="pl">车牌</label><input id="pl" list="pls" placeholder="车牌号" autocomplete="off" autocapitalize="characters"><datalist id="pls"></datalist></div></div>
       <div id="gv">
         <div class="row-seg">
-          <label>车辆提供者</label>
+          <label>提供车辆</label>
           <div class="seg" id="seg-pv">
             <button type="button" data-v="否">否</button>
             <button type="button" data-v="是">是</button>
           </div>
           <select id="pv" hidden><option>否<option>是</select>
         </div>
-        <div class="row" id="cp-row"><label for="cp">随行人员</label><input id="cp" placeholder="车辆提供者填写" autocomplete="off"></div>
+        <div class="row" id="cp-row"><label for="cp">随行</label><input id="cp" placeholder="随行人员" autocomplete="off"></div>
       </div>
     </div>
 
-    <div class="gh"><span>补贴与天数</span><span class="gh-r" id="sub-live">小计 ¥0</span></div>
     <div class="grp">
-      <div class="row"><label for="tf">交通补贴（元）</label><input type="number" inputmode="decimal" min="0" step="0.01" id="tf" placeholder="0"></div>
-      <div class="row"><label for="ml">伙食补贴（元）</label><input type="number" inputmode="decimal" min="0" step="0.01" id="ml" placeholder="0"></div>
+      <div class="row"><label for="tf">交通补贴</label><input type="number" inputmode="decimal" min="0" step="0.01" id="tf" placeholder="0"></div>
+      <div class="row"><label for="ml">伙食补贴</label><input type="number" inputmode="decimal" min="0" step="0.01" id="ml" placeholder="0"></div>
       <div class="row">
-        <label for="dy" style="flex:0 0 5em">下乡天数</label>
+        <label for="dy" style="flex:0 0 3.5em">天数</label>
         <div class="dy-quick" id="dyq">
           <button type="button" data-d="0.5">0.5</button>
           <button type="button" data-d="1">1</button>
@@ -170,18 +147,18 @@
         </div>
         <input type="number" inputmode="decimal" min="0" step="0.5" id="dy" placeholder="0">
       </div>
+      <span id="sub-live" hidden></span>
     </div>
 
-    <div class="gh"><span>备注与说明</span></div>
     <div class="grp">
-      <div class="row ta"><textarea id="nt" rows="2" placeholder="备注（显示在汇总表）"></textarea></div>
-      <div class="row ta"><textarea id="ot" rows="2" placeholder="其他事项说明（显示在补助审批表，选填）"></textarea></div>
+      <div class="row ta"><textarea id="nt" rows="2" placeholder="备注"></textarea></div>
+      <div class="row ta"><textarea id="ot" rows="2" placeholder="其他说明"></textarea></div>
     </div>
 
-    <div class="gh"><span>公车里程 / 加油照片</span><span class="gh-r" id="ph-cnt"></span></div>
+    <div class="gh"><span>照片</span><span class="gh-r" id="ph-cnt"></span></div>
     <div class="grp">
       <div class="row-seg">
-        <label>照片类型</label>
+        <label>类型</label>
         <div class="seg" id="seg-ty">
           <button type="button" data-v="出发">出发</button>
           <button type="button" data-v="回程">回程</button>
@@ -190,25 +167,16 @@
         <select id="ty" hidden><option>出发<option>回程<option>加油</select>
       </div>
       <div class="p-btns">
-        <button type="button" id="cam" class="btn t">
-          <svg class="ic" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          拍照
-        </button>
-        <button type="button" id="alb" class="btn t2">
-          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-          相册多选
-        </button>
+        <button type="button" id="cam" class="btn t">拍照</button>
+        <button type="button" id="alb" class="btn t2">相册</button>
       </div>
       <div id="th"></div>
     </div>
     <input type="file" id="fc" accept="image/*" capture="environment" hidden>
     <input type="file" id="fa" accept="image/*" multiple hidden>
 
-    <div class="grp" id="del-box" style="margin-top:22px">
-      <button type="button" id="del" class="row rd">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14"/></svg>
-        删除这条记录
-      </button>
+    <div class="grp" id="del-box" style="margin-top:16px">
+      <button type="button" id="del" class="row rd">删除记录</button>
     </div>
   </div>
 </div></div>
@@ -218,49 +186,25 @@
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="cx2">取消</button>
-    <b>个人与系统设置</b>
+    <b>设置</b>
     <button class="tbb b" id="ok2">完成</button>
   </div>
   <div class="sc">
-    <div class="tip-bar" id="welcome" hidden>
-      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-      <span>欢迎使用！请先填写姓名与单位，导出的汇总表和申报表会自动带上这些信息。</span>
-    </div>
-    <div class="prof">
-      <div class="prof-av" id="pav">记</div>
-      <div class="prof-i">
-        <div class="prof-n"><span id="pnm">未设置姓名</span><span class="tag m-gov" id="prl">普通员工</span></div>
-        <div class="prof-s" id="pog">土地综合整治公司</div>
-      </div>
-    </div>
-
-    <div class="gh"><span>个人信息</span></div>
     <div class="grp">
-      <div class="row"><label for="nm">姓名</label><input id="nm" placeholder="必填，用于导出表格" autocomplete="name"></div>
-      <div class="row"><label for="og">单位名称</label><input id="og" placeholder="默认：土地综合整治公司" autocomplete="organization"></div>
+      <div class="row"><label for="nm">姓名</label><input id="nm" placeholder="必填" autocomplete="name"></div>
+      <div class="row"><label for="og">单位</label><input id="og" placeholder="土地综合整治公司" autocomplete="organization"></div>
       <div class="row"><label for="rl">职级</label><select id="rl"><option>普通员工<option>科室负责人<option>领导班子成员</select></div>
-      <div class="row" id="jb-row"><label for="jb">职务</label><input id="jb" placeholder="领导班子成员填写" autocomplete="off"></div>
+      <div class="row" id="jb-row"><label for="jb">职务</label><input id="jb" placeholder="职务" autocomplete="off"></div>
     </div>
-    <div class="gf">职级决定导出哪些申报表及审批栏名称；职务用于领导班子成员报备表。</div>
 
-    <div class="gh"><span>地址定位服务</span></div>
     <div class="grp">
-      <div class="row"><label for="ky">高德 Key</label><input id="ky" placeholder="可选，未填使用默认服务" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="row"><label for="ky">高德 Key</label><input id="ky" placeholder="选填" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
     </div>
-    <div class="gf">填写高德“Web服务”Key 后，照片水印可自动解析更准确的中文街道地址。</div>
 
-    <div class="gh"><span>本地数据管理</span></div>
     <div class="grp">
-      <button type="button" id="bk" class="row">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-        备份文字记录（JSON）
-      </button>
-      <button type="button" id="rt" class="row">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
-        从备份文件恢复
-      </button>
+      <button type="button" id="bk" class="row">备份数据</button>
+      <button type="button" id="rt" class="row">恢复备份</button>
     </div>
-    <div class="gf">备份仅含文字记录与配置，照片请使用主界面的“照片”按钮按月打包导出。</div>
     <input type="file" id="fi" accept=".json,application/json" hidden>
     <div class="ver" id="ver"></div>
   </div>
@@ -271,14 +215,14 @@
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="pc">取消</button>
-    <b>编辑照片与水印</b>
+    <b>照片</b>
     <button class="tbb b" id="po">保存</button>
   </div>
   <div class="sc">
     <div class="img-stage"><img id="pi" alt="照片预览"></div>
-    <div class="grp" style="margin-top:14px">
+    <div class="grp">
       <div class="row-seg">
-        <label>照片类型</label>
+        <label>类型</label>
         <div class="seg" id="seg-pty">
           <button type="button" data-v="出发">出发</button>
           <button type="button" data-v="回程">回程</button>
@@ -287,26 +231,20 @@
         <select id="pty" hidden><option>出发<option>回程<option>加油</select>
       </div>
     </div>
-    <div class="grp" id="gw" style="margin-top:12px">
-      <div class="row"><label for="wsw">添加水印</label><input type="checkbox" class="sw" id="wsw"></div>
+    <div class="grp" id="gw">
+      <div class="row"><label for="wsw">水印</label><input type="checkbox" class="sw" id="wsw"></div>
     </div>
-    <div id="wmf">
-      <div class="grp" style="margin-top:12px">
-        <div class="row"><label for="pt">拍摄时间</label><input type="datetime-local" id="pt"></div>
-        <div class="row ta"><textarea id="pa" rows="2" placeholder="水印地点（可手动修改）"></textarea></div>
+    <div id="wmf" style="margin-top:14px">
+      <div class="grp">
+        <div class="row"><label for="pt">时间</label><input type="datetime-local" id="pt"></div>
+        <div class="row ta"><textarea id="pa" rows="2" placeholder="地点"></textarea></div>
       </div>
-      <div class="grp" style="margin-top:12px">
-        <button type="button" id="pg" class="row">
-          <svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.2-6.5-11a6.5 6.5 0 1 1 13 0c0 5.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
-          获取地址（无坐标时用当前位置）
-        </button>
+      <div class="grp">
+        <button type="button" id="pg" class="row">获取当前地址</button>
       </div>
     </div>
-    <div class="grp" id="pd-box" style="margin-top:14px">
-      <button type="button" id="pd" class="row rd">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14"/></svg>
-        删除这张照片
-      </button>
+    <div class="grp" id="pd-box">
+      <button type="button" id="pd" class="row rd">删除照片</button>
     </div>
   </div>
 </div></div>
@@ -321,22 +259,18 @@
   </div>
   <div class="sc">
     <div id="bth"></div>
-    <div class="grp" style="margin-top:14px">
-      <div class="row"><label>照片类型</label><span id="bty" style="margin-left:auto;color:var(--t2);font-weight:600"></span></div>
-      <div class="row"><label for="bsw">添加水印</label><input type="checkbox" class="sw" id="bsw"></div>
+    <div class="grp">
+      <div class="row"><label>类型</label><span id="bty" style="margin-left:auto;color:var(--t2)"></span></div>
+      <div class="row"><label for="bsw">水印</label><input type="checkbox" class="sw" id="bsw"></div>
     </div>
-    <div id="bwf">
-      <div class="grp" style="margin-top:12px">
-        <div class="row ta"><textarea id="bad" rows="2" placeholder="水印地址（整批共用，选填）"></textarea></div>
+    <div id="bwf" style="margin-top:14px">
+      <div class="grp">
+        <div class="row ta"><textarea id="bad" rows="2" placeholder="地点"></textarea></div>
       </div>
-      <div class="grp" style="margin-top:12px">
-        <button type="button" id="bg" class="row">
-          <svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.2-6.5-11a6.5 6.5 0 1 1 13 0c0 5.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
-          使用当前位置获取地址
-        </button>
+      <div class="grp">
+        <button type="button" id="bg" class="row">获取当前地址</button>
       </div>
     </div>
-    <div class="gf">所有照片的类型都是导入前选择的类型；时间与坐标优先读取照片自带的拍摄信息（EXIF）。导入后可点开单张修改类型、时间和地址。</div>
   </div>
 </div></div>
 
@@ -345,19 +279,18 @@
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="sh-c">取消</button>
-    <b>批量选择分享</b>
+    <b>分享</b>
     <button class="tbb b" id="sh-ok">导出 (0)</button>
   </div>
   <div class="sc">
     <div class="pick-bar">
       <div class="seg" id="sh-scope">
-        <button type="button" data-v="month">当前月</button>
-        <button type="button" data-v="all">全部记录</button>
+        <button type="button" data-v="month">本月</button>
+        <button type="button" data-v="all">全部</button>
       </div>
       <button type="button" class="pick-all" id="sh-all">全选</button>
     </div>
     <div id="sh-list" class="grp"></div>
-    <div class="gf">导出的 JSON 分享文件仅含文字记录（不含照片），发给同事或自己电脑后点击“导入”即可合并同步。</div>
   </div>
 </div></div>
 
@@ -366,24 +299,22 @@
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="im-c">取消</button>
-    <b>导入并合并数据</b>
-    <button class="tbb b" id="im-ok">确认导入</button>
+    <b>导入</b>
+    <button class="tbb b" id="im-ok">导入</button>
   </div>
   <div class="sc">
     <div class="imp-meta" id="im-meta"></div>
-    <div class="gh"><span>合并选项</span></div>
     <div class="grp">
       <div class="row-seg" id="im-dup-row">
-        <label>冲突记录</label>
+        <label>冲突</label>
         <div class="seg" id="im-dup">
-          <button type="button" data-v="skip">跳过冲突</button>
-          <button type="button" data-v="overwrite">覆盖冲突</button>
+          <button type="button" data-v="skip">跳过</button>
+          <button type="button" data-v="overwrite">覆盖</button>
         </div>
       </div>
-      <div class="row"><label for="im-comp" style="flex:1">按“同行人”模式导入</label><input type="checkbox" class="sw" id="im-comp"></div>
+      <div class="row"><label for="im-comp" style="flex:1">同行人模式</label><input type="checkbox" class="sw" id="im-comp"></div>
     </div>
-    <div class="gf" id="im-comp-tip">开启后，私车记录将自动设为非车辆提供者并清空随行人员与交通补贴，同时保留原行程、事由与伙食补贴（不覆盖你的个人设置）。</div>
-    <div class="gh"><span>勾选要导入的记录</span><button type="button" class="pick-all" id="im-all">全选</button></div>
+    <div class="gh"><span>记录</span><button type="button" class="pick-all" id="im-all">全选</button></div>
     <div id="im-list" class="grp"></div>
   </div>
 </div></div>
@@ -395,7 +326,7 @@
 </div></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<button type="button" class="upd-pill" id="upd" hidden>新版本已就绪 · 点此刷新</button>
+<button type="button" class="upd-pill" id="upd" hidden>有新版本 · 点此刷新</button>
 
-<script src="app.js?v=12" defer></script>
+<script src="app.js?v=13" defer></script>
 </body></html>

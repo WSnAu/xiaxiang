@@ -4,7 +4,7 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v12';
+const APP_VER='v13';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
 const ROLES=['普通员工','科室负责人','领导班子成员'];
@@ -197,11 +197,7 @@ function countTo(el,to,fmt,dec){
     el.innerHTML=fmt(k<1?Math.round(v*dec)/dec:to);if(k<1)el._raf=requestAnimationFrame(step)};
   el._raf=requestAnimationFrame(step);
 }
-function syncHeader(){
-  const p=[cfg.name,cfg.org].filter(Boolean);
-  $('#subhd').textContent=p.length?p.join(' · '):'外勤台账与报销助手';
-  const nav=$('#nav-org');if(nav)nav.textContent=cfg.name||org();
-}
+function syncHeader(){}
 function syncMonLabel(dir){
   const [y,m]=curMon().split('-'),s=$('#mlab span'),t=`${y}年${+m}月`;
   if(s.textContent===t)return;
@@ -240,14 +236,9 @@ function render(o={}){
   countTo($('#k-cnt'),rs.length,v=>`${v}<small>次</small>`,1);
   countTo($('#k-day'),totDay,v=>`${fmtN(v)}<small>天</small>`,10);
   countTo($('#k-amt'),totAmt,v=>`<small>¥</small>${fmtN(v)}`,1);
-  const dyM={'公车':0,'私车':0,'公共交通':0};
-  rs.forEach(r=>{if(MODES.includes(r.md))dyM[r.md]+=num(r.dy)});
-  const items=[['公车','c-gov'],['私车','c-pri'],['公共交通','c-pub']].filter(([k])=>dyM[k]>0),ks=$('#k-sub');
-  ks.hidden=!items.length;ks.innerHTML=items.map(([k,c])=>`<span><i class="${c}"></i>${k} ${fmtN(dyM[k])}天</span>`).join('');
-  $('#sum').textContent=rs.length?`共 ${rs.length} 条记录`:'暂无记录';
   const anim=(o.anim||firstRender)&&!reduced();firstRender=false;
   if(!rs.length){
-    list.innerHTML=`<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.2-6.5-11a6.5 6.5 0 1 1 13 0c0 5.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></div><h3>本月暂无下乡记录</h3><p>点击下方按钮或右上角“新增”，随时记录行程、补贴与水印照片</p><button class="ibtn pri" id="add-empty"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新增一条记录</button></div>`;
+    list.innerHTML=`<div class="empty"><p>暂无记录</p><button class="ibtn pri" id="add-empty" type="button">新增</button></div>`;
     $('#add-empty').onclick=()=>edit();
     return;
   }
@@ -303,7 +294,7 @@ function edit(r){
   F.forEach(k=>$('#'+k).value=d[k]??'');
   if(!MODES.includes($('#md').value))$('#md').value='公车';
   if($('#pv').value!=='是')$('#pv').value='否';
-  $('#ed-t').textContent=r?'编辑下乡记录':'新增下乡记录';
+  $('#ed-t').textContent=r?'编辑':'新增';
   $('#del-box').hidden=!r;
   togg();syncTy();syncLiveSub();syncDur();
   $('#pls').innerHTML=[...new Set(recs.map(x=>x.pl).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
@@ -374,18 +365,16 @@ $('#list').addEventListener('click',e=>{const c=e.target.closest('.c[data-id]');
 $('#list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.c[data-id]')){e.preventDefault();e.target.click()}});
 
 /* ---------------- 设置 ---------------- */
-function syncProf(){
-  const nm=$('#nm').value.trim(),og=$('#og').value.trim()||DEF_ORG,rl=$('#rl').value;
-  $('#pav').textContent=nm?nm.slice(-1):'记';$('#pnm').textContent=nm||'未设置姓名';
-  $('#prl').textContent=rl;$('#pog').textContent=og;$('#jb-row').hidden=rl!=='领导班子成员';
-}
+function syncProf(){$('#jb-row').hidden=$('#rl').value!=='领导班子成员'}
 function cfgOpen(){
   $('#nm').value=cfg.name||'';$('#og').value=cfg.org||DEF_ORG;$('#ky').value=cfg.key||'';
   $('#rl').value=ROLES.includes(cfg.rl)?cfg.rl:'普通员工';$('#jb').value=cfg.jb||'';
-  $('#welcome').hidden=!!cfg.name;
   syncProf();openOv('#ov2');$('#ov2 .sc').scrollTop=0;
 }
 $('#bs').onclick=cfgOpen;
+$('#bmore').onclick=()=>openOv('#ov-act');
+$('#act-c').onclick=()=>closeOv('#ov-act');
+$('#ov-act').addEventListener('click',e=>{if(e.target===$('#ov-act')||e.target.closest('.as-item'))closeOv('#ov-act')});
 $('#cx2').onclick=()=>closeOv('#ov2');
 ['#nm','#og'].forEach(s=>$(s).addEventListener('input',syncProf));$('#rl').onchange=syncProf;
 $('#ok2').onclick=()=>{
