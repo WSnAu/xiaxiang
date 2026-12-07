@@ -4,7 +4,7 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v14';
+const APP_VER='v15';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
 const ROLES=['普通员工','科室负责人','领导班子成员'];
@@ -369,6 +369,7 @@ function syncProf(){$('#jb-row').hidden=$('#rl').value!=='领导班子成员'}
 function cfgOpen(){
   $('#nm').value=cfg.name||'';$('#og').value=cfg.org||DEF_ORG;$('#ky').value=cfg.key||'';
   $('#rl').value=ROLES.includes(cfg.rl)?cfg.rl:'普通员工';$('#jb').value=cfg.jb||'';
+  $('#asw').checked=cfg.autoSavePh!==false;
   syncProf();openOv('#ov2');$('#ov2 .sc').scrollTop=0;
 }
 $('#bs').onclick=cfgOpen;
@@ -380,6 +381,7 @@ $('#cx2').onclick=()=>closeOv('#ov2');
 $('#ok2').onclick=()=>{
   const nm=$('#nm').value.trim();
   cfg.name=nm;cfg.org=$('#og').value.trim()||DEF_ORG;cfg.key=$('#ky').value.trim();cfg.rl=$('#rl').value;cfg.jb=$('#jb').value.trim();
+  cfg.autoSavePh=$('#asw').checked;
   if(!save())return;
   closeOv('#ov2');render();toast(nm?'设置已保存':'已保存，导出表格前请补充姓名',nm?'ok':'info');
 };
@@ -544,8 +546,26 @@ function pv(p){
 async function prev(){
   const p=ph;if(!p)return;
   p.type=$('#pty').value;p.time=$('#pt').value.slice(0,16)||p.time;p.addr=$('#pa').value.trim();
+  p._wm=null;
   const my=++prevTk;
-  try{const b=await wm(p);if(my===prevTk&&ph===p)setPi(b)}catch(e){if(my===prevTk&&ph===p)setPi(null)}
+  try{const b=await wm(p);if(my===prevTk&&ph===p){p._wm=b;setPi(b)}}catch(e){if(my===prevTk&&ph===p)setPi(null)}
+}
+async function saveToAlbum(p,auto=false){
+  const b=p._wm||await wm(p);
+  const ext=p.nowm?(p.ext||'jpg'):'jpg';
+  const name=`${(p.time||ymd()).slice(0,10)}_${p.type||'照片'}.${ext}`;
+  const file=new File([b],name,{type:b.type||'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return 'ok'}
+    catch(e){
+      if(e&&e.name==='AbortError')return 'cancel';
+      if(auto)return 'blocked';
+    }
+  }
+  const u=URL.createObjectURL(file),a=document.createElement('a');
+  a.href=u;a.download=file.name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);
+  return 'download';
 }
 function fill(){
   const p=ph;if(!p)return Promise.resolve();if(phLoc)return phLoc;
@@ -580,17 +600,35 @@ $('#pc').onclick=()=>reqClose('#ov3');
 $('#pt').onchange=prev;$('#pa').onchange=prev;$('#pa').addEventListener('input',debounce(prev,450));$('#pty').onchange=prev;
 $('#pg').onclick=()=>fill();
 $('#wsw').onchange=()=>{if(!ph)return;ph.nowm=!$('#wsw').checked;cfg.nw=ph.nowm;save();$('#wmf').hidden=ph.nowm;prev()};
+$('#psave').onclick=async()=>{
+  const p=ph,b=$('#psave');if(!p||b.disabled)return;
+  b.disabled=true;
+  try{
+    if(phLoc)await phLoc.catch(()=>{});
+    if(!p._wm)await prev();
+    const res=await saveToAlbum(p,false);
+    if(res==='download')toast('已保存带水印照片');
+  }finally{b.disabled=false}
+};
 $('#po').onclick=async()=>{
   const p=ph,b=$('#po');if(!p||b.disabled)return;
   b.disabled=true;
   try{
     if(phLoc){b.classList.add('busy');await phLoc.catch(()=>{})}
-    await prev();
+    if(!p._wm)await prev();
+    const wmSnap=p._wm;
     if(p.orig){if(p.nowm){p.blob=p.orig;p.ext=extOf(p.orig)}delete p.orig}
     const wasNew=!p.saved;p.saved=1;
-    try{await phPut(p)}catch(e){return uiAlert('照片保存失败：'+(e&&e.message||'存储不可用'))}
+    const toStore={...p};delete toStore._wm;
+    try{await phPut(toStore)}catch(e){return uiAlert('照片保存失败：'+(e&&e.message||'存储不可用'))}
     if(wasNew&&!cur)edPhAdded=true;
-    closeOv('#ov3');thumbs();refreshPhCounts();toast('照片已保存');
+    const shouldAuto=cfg.autoSavePh!==false&&!p.alb&&wasNew;
+    closeOv('#ov3');thumbs();refreshPhCounts();
+    if(shouldAuto){
+      const res=await saveToAlbum({...toStore,_wm:wmSnap},true);
+      if(res==='blocked')toast('已保存，可点开照片“存入相册”','info',2600);
+      else toast('照片已保存');
+    }else toast('照片已保存');
   }finally{b.disabled=false;b.classList.remove('busy')}
 };
 $('#pd').onclick=async()=>{

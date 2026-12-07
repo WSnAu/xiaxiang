@@ -8,10 +8,10 @@
 <meta name="description" content="下乡外勤台账与报销助手：行程记录、补贴统计、水印照片、汇总表与申报表一键导出">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=14">
+<link rel="manifest" href="manifest.webmanifest?v=15">
 <link rel="apple-touch-icon" href="icon-180.png?v=4">
 <link rel="icon" type="image/png" href="icon-192.png?v=4">
-<link rel="stylesheet" href="app.css?v=14">
+<link rel="stylesheet" href="app.css?v=15">
 <title>下乡记录</title>
 </head><body>
 
@@ -199,6 +199,7 @@
 
     <div class="grp">
       <div class="row"><label for="ky">高德 Key</label><input id="ky" placeholder="选填" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="row"><label for="asw" style="flex:1">拍照存入相册</label><input type="checkbox" class="sw" id="asw"></div>
     </div>
 
     <div class="grp">
@@ -242,6 +243,9 @@
       <div class="grp">
         <button type="button" id="pg" class="row">获取当前地址</button>
       </div>
+    </div>
+    <div class="grp">
+      <button type="button" id="psave" class="row">存入相册</button>
     </div>
     <div class="grp" id="pd-box">
       <button type="button" id="pd" class="row rd">删除照片</button>
@@ -328,5 +332,5 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button type="button" class="upd-pill" id="upd" hidden>有新版本 · 点此刷新</button>
 
-<script src="app.js?v=14" defer></script>
+<script src="app.js?v=15" defer></script>
 </body></html>
