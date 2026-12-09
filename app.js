@@ -4,7 +4,7 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v15';
+const APP_VER='v16';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
 const ROLES=['普通员工','科室负责人','领导班子成员'];
@@ -106,7 +106,7 @@ function dialog({title='',msg='',ok='确定',cancel='',danger=false}){
     const done=v=>{
       bo.onclick=bc.onclick=ov.onclick=null;document.removeEventListener('keydown',kd,true);
       const fin=()=>{ov.hidden=true;ov.classList.remove('closing');try{prevFocus&&prevFocus.focus&&prevFocus.focus({preventScroll:true})}catch(e){}res(v)};
-      if(reduced())fin();else{ov.classList.add('closing');setTimeout(fin,180)}
+      if(reduced())fin();else{ov.classList.add('closing');setTimeout(fin,200)}
     };
     const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(false)}else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();done(true)}};
     bo.onclick=()=>done(true);bc.onclick=()=>done(false);
@@ -130,6 +130,7 @@ function syncLock(){
 function openOv(sel){
   const el=$(sel);clearTimeout(el._ct);el.classList.remove('closing');el.style.backgroundColor='';
   const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}
+  const h=el.querySelector('.sh-h');if(h)h.classList.remove('scrolled');
   el.hidden=false;
   const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);ovStack.push(sel);syncLock();
 }
@@ -138,7 +139,7 @@ function closeOv(sel){
   const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);el.style.backgroundColor='';
   const fin=()=>{el.hidden=true;el.classList.remove('closing');const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}syncLock()};
   if(reduced())return fin();
-  el.classList.add('closing');el._ct=setTimeout(fin,190);
+  el.classList.add('closing');el._ct=setTimeout(fin,220);
 }
 function reqClose(sel){const f=ovClose[sel];return Promise.resolve(f?f():closeOv(sel))}
 function bindDrag(sel){
@@ -151,9 +152,9 @@ function bindDrag(sel){
     const raw=e.clientY-y0;
     if(raw>=0){
       dy=raw;sh.style.transform=dy?`translateY(${dy}px)`:'';
-      const p=Math.min(1,dy/360);ov.style.backgroundColor=`rgba(0,0,0,${(.42*(1-p)).toFixed(3)})`;
+      const p=Math.min(1,dy/360);ov.style.backgroundColor=`rgba(0,0,0,${(.36*(1-p)).toFixed(3)})`;
     }else{
-      dy=0;const up=-Math.log1p(-raw/48)*18;
+      dy=0;const up=-Math.log1p(-raw/48)*16;
       sh.style.transform=`translateY(${up.toFixed(1)}px)`;ov.style.backgroundColor='';
     }
   };
@@ -1037,6 +1038,10 @@ $('#im-ok').onclick=async()=>{
 /* ---------------- 弹层通用绑定 ---------------- */
 ['#ov','#ov2','#ov3','#ov4','#ov-sh','#ov-im','#ovp'].forEach(s=>{
   const el=$(s);el.addEventListener('click',e=>{if(e.target===el)reqClose(s)});bindDrag(s);
+  if(!el.classList.contains('full')){
+    const sc=el.querySelector('.sc'),h=el.querySelector('.sh-h');
+    if(sc&&h)sc.addEventListener('scroll',()=>h.classList.toggle('scrolled',sc.scrollTop>6),{passive:true});
+  }
 });
 
 /* ---------------- 月份切换 ---------------- */
@@ -1054,8 +1059,14 @@ $('#ver').textContent=`版本：${APP_VER}`;
 $('#mon').value=ymd().slice(0,7);
 render();
 if(!cfg.name)setTimeout(cfgOpen,380);
-if('IntersectionObserver' in window&&$('#ltitle')&&$('#nav')){
-  new IntersectionObserver(([e])=>$('#nav').classList.toggle('scrolled',!e.isIntersecting),{threshold:0,rootMargin:'-44px 0px 0px 0px'}).observe($('#ltitle'));
+{
+  const nav=$('#nav');
+  if(nav){
+    let raf=0;
+    const syncNav=()=>{raf=0;nav.classList.toggle('scrolled',window.scrollY>8)};
+    window.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(syncNav)},{passive:true});
+    syncNav();
+  }
 }
 if('serviceWorker' in navigator){
   const hadCtrl=Boolean(navigator.serviceWorker.controller);
