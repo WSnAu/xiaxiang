@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="下乡记录">
@@ -8,10 +8,10 @@
 <meta name="description" content="下乡外勤台账与报销助手：行程记录、补贴统计、水印照片、汇总表与申报表一键导出">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=16">
+<link rel="manifest" href="manifest.webmanifest?v=17">
 <link rel="apple-touch-icon" href="icon-180.png?v=4">
 <link rel="icon" type="image/png" href="icon-192.png?v=4">
-<link rel="stylesheet" href="app.css?v=16">
+<link rel="stylesheet" href="app.css?v=17">
 <title>下乡记录</title>
 </head><body>
 
@@ -95,7 +95,7 @@
   <div class="sh-h pv-h">
     <button class="tbb" id="pvb"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>返回</button>
     <div class="sel-w"><select id="pvk" class="sel" aria-label="切换预览表单"></select></div>
-    <button class="tbb link" id="pve" style="justify-content:flex-end">编辑</button>
+    <button type="button" class="tbb b" id="pv-exp">导出</button>
   </div>
   <div id="pvc" class="sc"></div>
   <div class="pf" id="pvn">
@@ -197,12 +197,12 @@
 </div></div>
 
 <!-- 设置 -->
-<div id="ov2" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
+<div id="ov2" class="ov" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="cfg-t">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="cx2">取消</button>
-    <b>设置</b>
-    <button class="tbb b" id="ok2">完成</button>
+    <b id="cfg-t">设置</b>
+    <button class="tbb b" id="ok2">保存</button>
   </div>
   <div class="sc">
     <div class="grp">
@@ -216,6 +216,7 @@
       <div class="row"><label for="ky">高德 Key</label><input id="ky" placeholder="选填" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
       <div class="row"><label for="asw" style="flex:1">拍照存入相册</label><input type="checkbox" class="sw" id="asw"></div>
     </div>
+    <p class="grp-note">开启“拍照存入相册”后，拍照点保存会自动弹出系统菜单，方便另存到手机相册；高德 Key 不填也能免费定位。</p>
 
     <div class="grp">
       <button type="button" id="bk" class="row">备份数据</button>
@@ -227,11 +228,11 @@
 </div></div>
 
 <!-- 单张照片编辑 -->
-<div id="ov3" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
+<div id="ov3" class="ov" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="ph-t">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="pc">取消</button>
-    <b>照片</b>
+    <b id="ph-t">照片</b>
     <button class="tbb b" id="po">保存</button>
   </div>
   <div class="sc">
@@ -269,7 +270,7 @@
 </div></div>
 
 <!-- 批量导入照片 -->
-<div id="ov4" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
+<div id="ov4" class="ov" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="bt">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="bc">取消</button>
@@ -294,12 +295,12 @@
 </div></div>
 
 <!-- 批量选择分享 -->
-<div id="ov-sh" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
+<div id="ov-sh" class="ov" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="sh-t">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="sh-c">取消</button>
-    <b>分享</b>
-    <button class="tbb b" id="sh-ok">导出 (0)</button>
+    <b id="sh-t">分享记录</b>
+    <button class="tbb b" id="sh-ok">分享 (0)</button>
   </div>
   <div class="sc">
     <div class="pick-bar">
@@ -314,11 +315,11 @@
 </div></div>
 
 <!-- 导入合并 -->
-<div id="ov-im" class="ov" hidden><div class="sh" role="dialog" aria-modal="true">
+<div id="ov-im" class="ov" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="im-t">
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="im-c">取消</button>
-    <b>导入</b>
+    <b id="im-t">导入</b>
     <button class="tbb b" id="im-ok">导入</button>
   </div>
   <div class="sc">
@@ -347,5 +348,5 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button type="button" class="upd-pill" id="upd" hidden>有新版本 · 点此刷新</button>
 
-<script src="app.js?v=16" defer></script>
+<script src="app.js?v=17" defer></script>
 </body></html>

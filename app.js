@@ -4,7 +4,7 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v16';
+const APP_VER='v17';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
 const ROLES=['普通员工','科室负责人','领导班子成员'];
@@ -401,7 +401,7 @@ $('#ok2').onclick=()=>{
   cfg.name=nm;cfg.org=$('#og').value.trim()||DEF_ORG;cfg.key=$('#ky').value.trim();cfg.rl=$('#rl').value;cfg.jb=$('#jb').value.trim();
   cfg.autoSavePh=$('#asw').checked;
   if(!save())return;
-  closeOv('#ov2');render();toast(nm?'设置已保存':'已保存，导出表格前请补充姓名',nm?'ok':'info');
+  closeOv('#ov2');render();if(isOpen('#ovp'))pvDraw();toast(nm?'设置已保存':'已保存，导出表格前请补充姓名',nm?'ok':'info');
 };
 $('#bk').onclick=async()=>{
   const data={format:'xiaxiang-backup',version:1,exportedAt:dtl(new Date()),recs,cfg};
@@ -553,12 +553,15 @@ async function thumbs(){
 }
 
 /* ---------------- 照片：单张编辑 ---------------- */
-let ph=null,phLoc=null,prevTk=0;
+let ph=null,phLoc=null,prevTk=0,phSnap='';
+const phState=()=>[$('#pty').value,$('#wsw').checked?'1':'0',$('#pt').value.slice(0,16),$('#pa').value.trim()].join('\u0001');
 function setPi(b){const i=$('#pi');if(i._u)URL.revokeObjectURL(i._u);i._u=b?URL.createObjectURL(b):'';if(b)i.src=i._u;else i.removeAttribute('src')}
+function dropPh(){ph=null;phSnap='';closeOv('#ov3');setTimeout(()=>setPi(null),320)}
 function pv(p){
   ph={...p};phLoc=null;
   $('#pty').value=ph.type;syncPty();$('#pt').value=ph.time||'';$('#pa').value=ph.addr||'';
-  $('#pd-box').hidden=!ph.saved;$('#gw').hidden=!ph.alb;$('#wsw').checked=!ph.nowm;$('#wmf').hidden=!!ph.nowm;
+  $('#pd-box').hidden=!ph.saved;$('#gw').hidden=false;$('#wsw').checked=!ph.nowm;$('#wmf').hidden=!!ph.nowm;
+  phSnap=phState();
   setPi(null);openOv('#ov3');$('#ov3 .sc').scrollTop=0;prev();
 }
 async function prev(){
@@ -605,19 +608,24 @@ function fill(){
 async function pick(f){
   if(!f)return;
   let blob;try{blob=await shrink(f)}catch(e){return uiAlert('无法读取这张照片，请重试')}
-  const d=new Date();
-  pv({id:newPhId(),rid:curId,type:$('#ty').value,blob,time:dtl(d),addr:'',lat:null,lng:null,alb:0,nowm:false});
-  fill();
+  const d=new Date(),nw=!!cfg.nw;
+  pv({id:newPhId(),rid:curId,type:$('#ty').value,blob,time:dtl(d),addr:'',lat:null,lng:null,alb:0,nowm:nw,saved:0});
+  if(!nw)fill();
 }
 $('#cam').onclick=()=>$('#fc').click();
 $('#alb').onclick=()=>$('#fa').click();
 $('#fc').onchange=e=>{const f=e.target.files[0];e.target.value='';pick(f)};
 $('#fa').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bOpen(fs)};
-ovClose['#ov3']=()=>{ph=null;closeOv('#ov3');setTimeout(()=>setPi(null),320)};
+ovClose['#ov3']=async()=>{
+  if(ph&&(!ph.saved||phState()!==phSnap)){
+    if(!await uiConfirm(ph.saved?'照片修改尚未保存，确定放弃吗？':'这张照片尚未保存，确定放弃吗？',{ok:'放弃',danger:true}))return;
+  }
+  dropPh();
+};
 $('#pc').onclick=()=>reqClose('#ov3');
 $('#pt').onchange=prev;$('#pa').onchange=prev;$('#pa').addEventListener('input',debounce(prev,450));$('#pty').onchange=prev;
 $('#pg').onclick=()=>fill();
-$('#wsw').onchange=()=>{if(!ph)return;ph.nowm=!$('#wsw').checked;cfg.nw=ph.nowm;save();$('#wmf').hidden=ph.nowm;prev()};
+$('#wsw').onchange=()=>{if(!ph)return;ph.nowm=!$('#wsw').checked;cfg.nw=ph.nowm;save();$('#wmf').hidden=ph.nowm;prev();if(!ph.nowm&&!ph.addr&&ph.lat==null)fill()};
 $('#psave').onclick=async()=>{
   const p=ph,b=$('#psave');if(!p||b.disabled)return;
   b.disabled=true;
@@ -641,7 +649,7 @@ $('#po').onclick=async()=>{
     try{await phPut(toStore)}catch(e){return uiAlert('照片保存失败：'+(e&&e.message||'存储不可用'))}
     if(wasNew&&!cur)edPhAdded=true;
     const shouldAuto=cfg.autoSavePh!==false&&!p.alb&&wasNew;
-    closeOv('#ov3');thumbs();refreshPhCounts();
+    dropPh();thumbs();refreshPhCounts();
     if(shouldAuto){
       const res=await saveToAlbum({...toStore,_wm:wmSnap},true);
       if(res==='blocked')toast('已保存，可点开照片“存入相册”','info',2600);
@@ -653,7 +661,7 @@ $('#pd').onclick=async()=>{
   if(!ph)return;
   if(!await uiConfirm('确定删除这张照片吗？',{ok:'删除',danger:true}))return;
   try{await phDel(ph.id)}catch(e){}
-  closeOv('#ov3');thumbs();refreshPhCounts();toast('照片已删除');
+  dropPh();thumbs();refreshPhCounts();toast('照片已删除');
 };
 
 /* ---------------- 照片：相册批量导入 ---------------- */
@@ -790,11 +798,13 @@ async function exp(){
 
 /* ---------------- 导出：照片压缩包 ---------------- */
 async function zipOut(){
+  if(!needName())return;
+  toast('正在准备照片…','busy',0);
   await needJSZip();
   const rs=inMonth(),all=await phAll(),mm=monNum(),nm=safeName(cfg.name),days={};
   rs.forEach(r=>all.filter(p=>p.rid==r.id).forEach(p=>(days[r.s.slice(0,10)]=days[r.s.slice(0,10)]||[]).push({...p,per:+r.s.slice(11,13)<12?'上午':'下午'})));
   const total=Object.values(days).reduce((a,x)=>a+x.length,0);
-  if(!total){uiAlert('该月份没有照片');return}
+  if(!total){hideToast();uiAlert('该月份没有照片');return}
   const z=new JSZip(),dir=z.folder(`${nm}${mm}月份下乡照片`),used=new Set();let n=0;
   for(const d of Object.keys(days).sort()){
     const g={};
@@ -906,43 +916,51 @@ function fitStage(st,inner,z,bw){
   st.style.setProperty('--bdw',bw+'px');st.firstElementChild.style.transform=`scale(${z})`;
   st.style.width=Math.ceil(inner.offsetWidth*z)+'px';st.style.height=Math.ceil(inner.offsetHeight*z)+'px';
 }
-let pidx=0,sumZoomed=false;
+let pidx=0,pvZoomed=false;
 function pvDraw(dir=0){
   const rs=inMonth(),k=$('#pvk').value,c=$('#pvc'),w=Math.max(240,c.clientWidth-24);
+  const warn=!cfg.name?`<div class="pv-warn"><span>尚未填写姓名，表内姓名栏为空</span><button type="button" id="pv-setnm">去填写</button></div>`:'';
   if(!rs.length){
-    c.innerHTML='<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><h3>该月份没有可预览的记录</h3><p>请先新增下乡记录后再查看汇总表或申报表</p></div>';
-    $('#pvn').hidden=true;$('#pve').style.visibility='hidden';return;
+    c.innerHTML=warn+'<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><h3>该月份没有可预览的记录</h3><p>请先新增下乡记录后再查看汇总表或申报表</p></div>';
+    $('#pvn').hidden=true;$('#pv-exp').disabled=true;
+    const sb=$('#pv-setnm');if(sb)sb.onclick=cfgOpen;
+    return;
   }
+  $('#pv-exp').disabled=false;
   if(k==='下乡汇总表'){
-    $('#pvn').hidden=true;$('#pve').style.visibility='hidden';
-    c.innerHTML=`<div class="pv-tip"><span>${sumZoomed?'左右滑动查看细节':'点击任意行可直接编辑'}</span><button type="button" id="pv-zm">${sumZoomed?'适应屏幕':'放大细节'}</button></div><div class="pv-stage"><div class="pv-scale">${sumHTML(rs)}</div></div>`;
-    const st=c.querySelector('.pv-stage'),inner=st.querySelector('.sum-paper'),fit=Math.min(1,w/inner.offsetWidth),z=sumZoomed?Math.max(.55,fit):fit;
+    $('#pvn').hidden=true;
+    c.innerHTML=warn+`<div class="pv-tip"><span>${pvZoomed?'左右滑动查看细节':'点击任意行可直接编辑'}</span><div class="pv-acts"><button type="button" id="pv-zm">${pvZoomed?'适应屏幕':'放大查看'}</button></div></div><div class="pv-stage"><div class="pv-scale">${sumHTML(rs)}</div></div>`;
+    const sb=$('#pv-setnm');if(sb)sb.onclick=cfgOpen;
+    const st=c.querySelector('.pv-stage'),inner=st.querySelector('.sum-paper'),fit=Math.min(1,w/inner.offsetWidth),z=pvZoomed?Math.max(.55,fit):fit;
     fitStage(st,inner,z,z<.35?2.5:z<.7?2:1);
-    $('#pv-zm').onclick=()=>{sumZoomed=!sumZoomed;pvDraw()};
+    $('#pv-zm').onclick=()=>{pvZoomed=!pvZoomed;pvDraw()};
     return;
   }
   pidx=Math.max(0,Math.min(pidx,rs.length-1));
   const f=k==='下乡补助审批表'?formB:k.startsWith('领导')?formC:formA;
-  c.innerHTML=`<div class="pv-stage${dir>0?' pg-l':dir<0?' pg-r':''}"><div class="pv-scale"><div class="pgx">${f(rs[pidx],0,HT)}</div></div></div>`;
-  const st=c.querySelector('.pv-stage'),inner=st.querySelector('.pgx'),z=Math.min(1,w/inner.offsetWidth);
+  c.innerHTML=warn+`<div class="pv-tip"><span>${pvZoomed?'拖动查看细节':'左右滑动可切换上/下一份'}</span><div class="pv-acts"><button type="button" id="pve">编辑此条</button><button type="button" id="pv-zm">${pvZoomed?'适应屏幕':'放大查看'}</button></div></div><div class="pv-stage${dir>0?' pg-l':dir<0?' pg-r':''}"><div class="pv-scale"><div class="pgx">${f(rs[pidx],0,HT)}</div></div></div>`;
+  const sb=$('#pv-setnm');if(sb)sb.onclick=cfgOpen;
+  const st=c.querySelector('.pv-stage'),inner=st.querySelector('.pgx'),fit=Math.min(1,w/inner.offsetWidth),z=pvZoomed?Math.max(.88,fit):fit;
   fitStage(st,inner,z,z<.65?2:1);
-  $('#pvn').hidden=false;$('#pve').style.visibility='visible';
+  $('#pve').onclick=()=>{const r=inMonth()[pidx];if(r){closeOv('#ovp');edit(r)}};
+  $('#pv-zm').onclick=()=>{pvZoomed=!pvZoomed;pvDraw()};
+  $('#pvn').hidden=false;
   $('#pvl').textContent=`第 ${pidx+1} / ${rs.length} 份`;
   $('#pvp').disabled=pidx<=0;$('#pvx').disabled=pidx>=rs.length-1;
 }
 function pvGo(d){const n=inMonth().length,i=pidx+d;if(i<0||i>=n)return;pidx=i;pvDraw(d);$('#pvc').scrollTop=0}
 $('#bv').onclick=()=>{
   $('#pvk').innerHTML=['下乡汇总表',cfg.rl==='领导班子成员'?'领导班子成员下乡报备表':'下乡申请表','下乡补助审批表'].map(k=>`<option>${k}</option>`).join('');
-  pidx=0;sumZoomed=false;openOv('#ovp');$('#pvc').scrollTop=0;pvDraw();
+  pidx=0;pvZoomed=false;openOv('#ovp');$('#pvc').scrollTop=0;pvDraw();
 };
-$('#pvk').onchange=()=>{pidx=0;sumZoomed=false;$('#pvc').scrollTop=0;pvDraw()};
+$('#pvk').onchange=()=>{pidx=0;pvZoomed=false;$('#pvc').scrollTop=0;pvDraw()};
 $('#pvb').onclick=()=>closeOv('#ovp');
 $('#pvp').onclick=()=>pvGo(-1);
 $('#pvx').onclick=()=>pvGo(1);
-$('#pve').onclick=()=>{const r=inMonth()[pidx];if(r){closeOv('#ovp');edit(r)}};
+$('#pv-exp').onclick=guard($('#pv-exp'),()=>$('#pvk').value==='下乡汇总表'?exp():formsOut());
 $('#pvc').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const r=recs.find(x=>String(x.id)===tr.dataset.id);if(r){closeOv('#ovp');edit(r)}});
 {let p0=null;const c=$('#pvc');
-  c.addEventListener('touchstart',e=>{if($('#pvk').value==='下乡汇总表'||e.touches.length!==1){p0=null;return}p0=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+  c.addEventListener('touchstart',e=>{if($('#pvk').value==='下乡汇总表'||pvZoomed||e.touches.length!==1){p0=null;return}p0=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
   c.addEventListener('touchend',e=>{if(!p0)return;const t=e.changedTouches[0],dx=t.clientX-p0[0],dy=t.clientY-p0[1];p0=null;
     if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)pvGo(dx<0?1:-1)},{passive:true});
 }
@@ -961,7 +979,7 @@ function renderSh(){
     :'<div class="empty" style="padding:32px 16px"><p>当前范围暂无可分享的记录</p></div>';
   const allOn=pool.length>0&&pool.every(r=>shSel.has(r.id));
   $('#sh-all').textContent=allOn?'取消全选':'全选';
-  $('#sh-ok').textContent=`导出 (${shSel.size})`;$('#sh-ok').disabled=shSel.size===0;
+  $('#sh-ok').textContent=`分享 (${shSel.size})`;$('#sh-ok').disabled=shSel.size===0;
 }
 $('#bsh').onclick=()=>{
   if(!recs.length){toast('还没有可分享的记录','info');return}

@@ -157,7 +157,7 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;str
 }
 /* 44x44px 最小触控热区扩充 */
 .ibtn::after,.m-step::after,.dy-quick button::after,.pick-all::after,.pv-tip button::after{
-  content:"";position:absolute;inset:-6px -4px;
+  content:"";position:absolute;inset:-6px -3px;
 }
 .m-step::after{inset:-5px}
 .ibtn:hover{background:var(--fill-h)}
@@ -254,6 +254,7 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;str
   display:flex;align-items:center;justify-content:space-between;
 }
 .gh-r{font-size:12.5px;font-weight:600;color:var(--bl);transition:color .2s}
+.grp-note{margin:7px 12px 0;font-size:12.5px;color:var(--t2);line-height:1.5}
 .ver{font-size:12px;color:var(--t3);text-align:center;margin:22px 0 4px;letter-spacing:.3px}
 
 /* ---------- Record List (iOS Inset Grouped) ---------- */
@@ -609,9 +610,21 @@ button.row.busy::before,.btn.busy::before,.tbb.busy::after{
   background:var(--card);border:1px solid var(--bdr);
   font-size:12.5px;color:var(--t2);
 }
+.pv-acts{display:inline-flex;align-items:center;gap:8px;flex:none}
 .pv-tip button{
   position:relative;
   border:0;background:var(--bl-s);color:var(--bl);
+  padding:4px 10px;border-radius:7px;font-size:12.5px;font-weight:600;flex:none;
+}
+.pv-warn{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  max-width:794px;margin:0 auto 10px;
+  padding:9px 12px;border-radius:10px;
+  background:var(--rd-s);color:var(--rd);
+  font-size:12.5px;font-weight:500;
+}
+.pv-warn button{
+  border:0;background:var(--card);color:var(--rd);
   padding:4px 10px;border-radius:7px;font-size:12.5px;font-weight:600;flex:none;
 }
 .pf{
