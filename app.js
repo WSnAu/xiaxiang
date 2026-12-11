@@ -198,7 +198,12 @@ function countTo(el,to,fmt,dec){
     el.innerHTML=fmt(k<1?Math.round(v*dec)/dec:to);if(k<1)el._raf=requestAnimationFrame(step)};
   el._raf=requestAnimationFrame(step);
 }
-function syncHeader(){}
+function syncUserNav(){
+  const b=$('#bs'),s=$('#nav-nm');if(!b||!s)return;
+  const nm=cfg.name.trim();
+  s.textContent=nm||'未填姓名 · 设置';
+  b.classList.toggle('empty-nm',!nm);
+}
 function syncMonLabel(dir){
   const [y,m]=curMon().split('-'),s=$('#mlab span'),t=`${y}年${+m}月`;
   if(s.textContent===t)return;
@@ -231,15 +236,24 @@ function cardHTML(r,i,anim,td){
   </div>`;
 }
 function render(o={}){
-  syncHeader();syncMonLabel(o.dir||0);
+  syncUserNav();syncMonLabel(o.dir||0);
+  const cm=curMon(),tm=ymd().slice(0,7);
+  $('#mtoday').hidden=cm===tm;
   const rs=inMonth(),list=$('#list');
   const totAmt=round2(rs.reduce((a,r)=>a+sub(r),0)),totDay=round2(rs.reduce((a,r)=>a+num(r.dy),0));
   countTo($('#k-cnt'),rs.length,v=>`${v}<small>次</small>`,1);
   countTo($('#k-day'),totDay,v=>`${fmtN(v)}<small>天</small>`,10);
   countTo($('#k-amt'),totAmt,v=>`<small>¥</small>${fmtN(v)}`,1);
+  const kSub=$('#k-sub');
+  if(rs.length){
+    const dBy={'公车':0,'私车':0,'公共交通':0};
+    rs.forEach(r=>{if(MODES.includes(r.md))dBy[r.md]+=num(r.dy)});
+    kSub.textContent=`公车 ${fmtN(dBy['公车'])} 天 · 私车 ${fmtN(dBy['私车'])} 天 · 公共交通 ${fmtN(dBy['公共交通'])} 天`;
+    kSub.hidden=false;
+  }else kSub.hidden=true;
   const anim=(o.anim||firstRender)&&!reduced();firstRender=false;
   if(!rs.length){
-    list.innerHTML=`<div class="empty"><p>暂无记录</p><button class="ibtn pri" id="add-empty" type="button">新增</button></div>`;
+    list.innerHTML=`<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><h3>本月暂无下乡记录</h3><p>点击下方“记一笔”记录行程、补贴与现场水印照片</p><button class="ibtn pri" id="add-empty" type="button">记第一笔</button></div>`;
     $('#add-empty').onclick=()=>edit();
     return;
   }
@@ -1046,8 +1060,10 @@ $('#im-ok').onclick=async()=>{
 
 /* ---------------- 月份切换 ---------------- */
 $('#mon').onchange=()=>{if(!/^\d{4}-\d{2}$/.test($('#mon').value))$('#mon').value=ymd().slice(0,7);render({anim:true})};
+$('#mon').onclick=e=>{if(e.target.showPicker)try{e.target.showPicker()}catch(_){}};
 $('#mprev').onclick=()=>stepMonth(-1);
 $('#mnext').onclick=()=>stepMonth(1);
+$('#mtoday').onclick=()=>{const t=ymd().slice(0,7),cm=curMon();if(cm===t)return;$('#mon').value=t;render({anim:true,dir:t>cm?1:-1})};
 {let x0=null,y0=0;const h=$('#hero');
   h.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,button')){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   h.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
@@ -1058,7 +1074,6 @@ $('#mnext').onclick=()=>stepMonth(1);
 $('#ver').textContent=`版本：${APP_VER}`;
 $('#mon').value=ymd().slice(0,7);
 render();
-if(!cfg.name)setTimeout(cfgOpen,380);
 {
   const nav=$('#nav');
   if(nav){

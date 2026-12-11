@@ -19,58 +19,70 @@
 <nav class="nav" id="nav">
   <div class="nav-in">
     <h1 class="nav-t">下乡记录</h1>
-    <div class="nav-r">
-      <div class="nav-pill-grp">
-        <button class="nbtn" id="bmore" aria-label="更多操作">
-          <svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
-        </button>
-        <button class="nbtn" id="bs" aria-label="设置">
-          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
-      </div>
-      <button class="nbtn add" id="add" aria-label="新增">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-      </button>
-    </div>
+    <button type="button" class="nav-user" id="bs" aria-label="个人设置">
+      <span id="nav-nm">未填姓名 · 设置</span>
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
   </div>
 </nav>
 
 <main class="wrap">
   <section class="hero" id="hero">
     <div class="mon-bar">
-      <button class="m-step" id="mprev" aria-label="上个月">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
-      </button>
+      <div class="m-side">
+        <button type="button" class="m-step" id="mprev" aria-label="上个月">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+      </div>
       <div class="m-pick">
         <span class="m-label" id="mlab"><span></span><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
         <input type="month" id="mon" aria-label="选择月份">
       </div>
-      <button class="m-step" id="mnext" aria-label="下个月">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-      </button>
+      <div class="m-side end">
+        <button type="button" class="m-today" id="mtoday" hidden>回本月</button>
+        <button type="button" class="m-step" id="mnext" aria-label="下个月">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
     </div>
     <div class="kpis">
       <div class="kpi"><div class="kpi-v" id="k-cnt">0<small>次</small></div><div class="kpi-k">次数</div></div>
       <div class="kpi"><div class="kpi-v" id="k-day">0<small>天</small></div><div class="kpi-k">天数</div></div>
       <div class="kpi"><div class="kpi-v hl" id="k-amt"><small>¥</small>0</div><div class="kpi-k">补贴</div></div>
     </div>
+    <div class="k-sub" id="k-sub" hidden></div>
   </section>
 
   <input type="file" id="fim" accept=".json,application/json" hidden>
   <div id="list" class="grp"></div>
 </main>
+<div class="dock" id="dock">
+  <div class="dock-in">
+    <button type="button" class="dock-btn" id="bv">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      <span>预览表单</span>
+    </button>
+    <button type="button" class="dock-btn" id="bmore">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <span>导出与分享</span>
+    </button>
+    <button type="button" class="dock-btn pri" id="add">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <span>记一笔</span>
+    </button>
+  </div>
+</div>
 </div>
 
 <!-- 导出与分享菜单 -->
 <div id="ov-act" class="ov" hidden>
   <div class="as-wrap">
     <div class="as-grp">
-      <button type="button" class="as-item" id="bv">预览表单</button>
       <button type="button" class="as-item" id="bx">导出 Excel 汇总表</button>
       <button type="button" class="as-item" id="bd">导出 Word 申报表</button>
       <button type="button" class="as-item" id="bz">导出照片压缩包</button>
-      <button type="button" class="as-item" id="bsh">批量分享记录</button>
-      <button type="button" class="as-item" id="bim">导入分享文件</button>
+      <button type="button" class="as-item" id="bsh">分享记录给同事</button>
+      <button type="button" class="as-item" id="bim">导入同事分享文件</button>
     </div>
     <div class="as-grp">
       <button type="button" class="as-item cancel" id="act-c">取消</button>
