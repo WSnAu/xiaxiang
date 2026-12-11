@@ -358,7 +358,7 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;str
 .ov.closing{animation:fadeOut .18s ease forwards;pointer-events:none}
 .sh{
   background:var(--bg);
-  width:100%;max-width:640px;height:92%;
+  width:100%;max-width:640px;height:92vh;height:92dvh;
   border-radius:20px 20px 0 0;
   border-top:.5px solid var(--sep);
   display:flex;flex-direction:column;overflow:hidden;
@@ -430,31 +430,26 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;str
 }
 #pvc.sc{padding:14px 12px 24px;background:var(--bg)}
 
-/* Form Rows (iOS Inset Hairline Separators) */
-.row,.row-seg,button.row{position:relative}
-.grp > .row + .row::before,
-.grp > .row + .row-seg::before,
-.grp > .row-seg + .row::before,
-.grp > .row + button.row::before,
-.grp > button.row + button.row::before,
-#gp > .row::before,
-#gv > .row-seg::before,
-#gv > .row + .row::before{
+/* Form Rows */
+.row,.row-seg,button.row,.row-hint,.row-chips,#gp,#gv{position:relative}
+.grp > :is(.row,.row-seg,button.row,.row-hint,.row-chips,#gp,#gv):not([hidden]) ~ :is(.row,.row-seg,button.row,.row-hint,.row-chips,#gp,#gv):not([hidden])::before,
+#gv > :is(.row,.row-seg):not([hidden]) ~ :is(.row,.row-seg):not([hidden])::before{
   content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--sep);pointer-events:none;
 }
 .row{
-  display:flex;align-items:center;gap:12px;
+  display:flex;align-items:center;gap:10px;
   min-height:48px;padding:0 14px;
   width:100%;text-align:left;
   transition:background-color .15s;
 }
 .row:focus-within{background:var(--card2)}
-.row label{flex:0 0 7.2em;font-size:15px;color:var(--tx);font-weight:400}
+.row label{flex:none;min-width:4.2em;white-space:nowrap;font-size:15px;color:var(--tx);font-weight:400;display:inline-flex;align-items:center;gap:6px}
 .row input,.row select{
   flex:1;min-width:0;border:0;background:none;
   text-align:right;padding:11px 0;outline:0;
   font-size:16px;color:var(--tx);
 }
+.unit{flex:none;font-size:14.5px;color:var(--t2);margin-left:2px}
 .row input[list]::-webkit-calendar-picker-indicator{display:none!important;opacity:0!important}
 .row input::placeholder,.row textarea::placeholder{color:var(--t3)}
 .row input[type=number]::-webkit-inner-spin-button,.row input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -467,9 +462,21 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;str
   background-repeat:no-repeat;background-position:right 0 center;
 }
 .row.ta{display:block;padding:11px 14px}
+.row.ta .ta-lb{display:flex;align-items:center;gap:6px;min-width:0;font-size:13.5px;font-weight:500;color:var(--t2);margin-bottom:6px}
+.req{font-size:11px;font-weight:600;color:var(--rd);background:var(--rd-s);padding:1px 6px;border-radius:4px;line-height:1.35}
 .row textarea{width:100%;border:0;background:none;resize:none;outline:0;padding:0;font-size:16px;line-height:1.5;display:block}
-.row-seg{padding:8px 14px;display:flex;align-items:center;gap:12px;min-height:48px}
-.row-seg>label{flex:0 0 5.5em;font-size:15px;font-weight:400}
+.row-seg{padding:8px 14px;display:flex;align-items:center;gap:10px;min-height:48px}
+.row-seg>label{flex:none;min-width:4.2em;white-space:nowrap;font-size:15px;font-weight:400}
+.row-hint{
+  padding:8px 14px;font-size:13px;color:var(--t2);background:var(--card2);
+  display:flex;align-items:center;justify-content:flex-end;
+}
+.row-hint.err{color:var(--rd);background:var(--rd-s);font-weight:500;justify-content:flex-start}
+.row-chips{
+  padding:8px 14px;min-height:44px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.row-chips>span{font-size:13.5px;color:var(--t2);white-space:nowrap}
 
 /* Segmented control */
 .seg{
@@ -497,15 +504,16 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;str
 }
 .seg button:active{opacity:.7}
 .seg button.on{color:var(--seg-on-tx);font-weight:600}
-.dy-quick{display:flex;align-items:center;gap:6px;flex:none;margin-right:4px}
+.dy-quick{display:flex;align-items:center;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 .dy-quick button{
   position:relative;
   border:.5px solid var(--sep);background:var(--card2);color:var(--t2);
-  border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:500;
+  border-radius:999px;padding:5px 10px;font-size:12.5px;font-weight:500;
 }
-.dy-quick button::after{inset:-8px -3px}
+.dy-quick button::after{inset:-8px -2px}
 .dy-quick button.on{background:var(--bl-s);color:var(--bl);border-color:transparent;font-weight:600}
 .dy-quick button:hover{background:var(--fill-h)}
+#bo{min-width:82px}
 button.row{
   border:0;background:none;
   justify-content:center;color:var(--bl);font-weight:500;font-size:16px;gap:6px;

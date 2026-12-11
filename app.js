@@ -159,10 +159,9 @@ function bindDrag(sel){
     }
   };
   const up=e=>{if(e.pointerId!==pid)return;pid=null;sh.style.transition='';ov.style.backgroundColor='';
-    const v=dy/Math.max(1,performance.now()-t0);
-    if(dy>110||(v>.5&&dy>24))reqClose(sel).then(()=>{if(isOpen(sel))sh.style.transform=''});
-    else sh.style.transform=''};
-  [sh.querySelector('.grab'),sh.querySelector('.sh-h')].filter(Boolean).forEach(z=>{
+    const v=dy/Math.max(1,performance.now()-t0);sh.style.transform='';
+    if(dy>110||(v>.5&&dy>24))reqClose(sel)};
+  [sh.querySelector('.grab')].filter(Boolean).forEach(z=>{
     z.addEventListener('pointerdown',down);z.addEventListener('pointermove',move);
     z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);
   });
@@ -281,18 +280,21 @@ async function refreshPhCounts(){
 let cur=null,curId=0,edSnap='',edPhAdded=false,saving=false;
 const edState=()=>F.map(k=>$('#'+k).value).join('\u0001');
 function syncLiveSub(){
-  $('#sub-live').textContent=`小计 ¥${fmtN(num($('#tf').value)+num($('#ml').value))}`;
+  const tf=$('#tf').value.trim(),ml=$('#ml').value.trim(),el=$('#sub-live');
+  if(tf!==''||ml!==''){el.textContent=`补贴小计：¥${fmtN(num(tf)+num(ml))}`;el.hidden=false}
+  else el.hidden=true;
   const dv=$('#dy').value.trim();
   $('#dyq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',dv!==''&&num(b.dataset.d)===num(dv)));
 }
 function syncDur(){
   const s=pdt($('#s').value),e=pdt($('#e').value),el=$('#dur');
-  if(isNaN(s)||isNaN(e)){el.textContent='';return}
+  if(isNaN(s)||isNaN(e)){el.hidden=true;el.textContent='';el.classList.remove('err');return}
+  el.hidden=false;
   const h=(e-s)/36e5;
-  if(h<=0){el.textContent='结束时间早于开始';el.style.color='var(--rd)';return}
-  el.style.color='';
+  if(h<=0){el.textContent='结束时间不能早于开始时间，请调整';el.classList.add('err');return}
+  el.classList.remove('err');
   const d=Math.floor(h/24),rh=Math.round((h-d*24)*10)/10;
-  el.textContent='时长 '+(d?`${d}天${rh?rh+'小时':''}`:`${rh}小时`);
+  el.textContent='共计 '+(d?`${d} 天${rh?' '+rh+' 小时':''}`:`${rh} 小时`);
 }
 function togg(){
   const m=$('#md').value;
@@ -304,7 +306,7 @@ function edit(r){
   let d=r;
   if(!d){
     const l=sortRecs([...recs]).pop()||{},m=curMon(),t=ymd(),day=t.slice(0,7)===m?t:`${m}-01`;
-    d={s:day+'T08:30',e:day+'T17:30',md:MODES.includes(l.md)?l.md:'公车',pl:l.pl||'',pv:'否'};
+    d={s:day+'T08:30',e:day+'T17:30',md:MODES.includes(l.md)?l.md:'公车',pl:l.pl||'',pv:'否',dy:'1'};
   }
   F.forEach(k=>$('#'+k).value=d[k]??'');
   if(!MODES.includes($('#md').value))$('#md').value='公车';
@@ -313,6 +315,7 @@ function edit(r){
   $('#del-box').hidden=!r;
   togg();syncTy();syncLiveSub();syncDur();
   $('#pls').innerHTML=[...new Set(recs.map(x=>x.pl).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+  $('#ads').innerHTML=[...new Set(recs.map(x=>x.ad).filter(Boolean))].reverse().slice(0,25).map(a=>`<option value="${esc(a)}">`).join('');
   $('#th').innerHTML='';$('#ph-cnt').textContent='';
   edSnap=edState();
   openOv('#ov');$('#ov .sc').scrollTop=0;
@@ -679,19 +682,22 @@ $('#bg').onclick=async()=>{
   }finally{b.classList.remove('busy')}
 };
 $('#bo').onclick=async()=>{
-  const b=$('#bo');if(b.disabled)return;
+  const b=$('#bo'),c=$('#bc');if(b.disabled)return;
   const nw=!!cfg.nw,ad=nw?'':$('#bad').value.trim(),ty=$('#ty').value;
-  b.disabled=true;b.classList.add('busy');let ok=0,fail=0;
-  for(let k=0;k<bf.length;k++){
-    const f=bf[k];b.textContent=`${k+1}/${bf.length}`;
-    try{
-      const ex=await exif(f),d=new Date(f.lastModified||Date.now());
-      const lat=ex&&ex.lat!=null?ex.lat:(bl?bl.lat:null),lng=ex&&ex.lng!=null?ex.lng:(bl?bl.lng:null);
-      await phPut({id:newPhId(),rid:curId,type:ty,blob:nw?f:await shrink(f),time:(ex&&ex.time)||dtl(d),addr:ad,lat,lng,alb:1,nowm:nw,ext:nw?extOf(f):'jpg',saved:1});
-      ok++;
-    }catch(e){fail++}
+  b.disabled=true;c.disabled=true;b.classList.add('busy');let ok=0,fail=0;
+  try{
+    for(let k=0;k<bf.length;k++){
+      const f=bf[k];b.textContent=`${k+1}/${bf.length}`;
+      try{
+        const ex=await exif(f),d=new Date(f.lastModified||Date.now());
+        const lat=ex&&ex.lat!=null?ex.lat:(bl?bl.lat:null),lng=ex&&ex.lng!=null?ex.lng:(bl?bl.lng:null);
+        await phPut({id:newPhId(),rid:curId,type:ty,blob:nw?f:await shrink(f),time:(ex&&ex.time)||dtl(d),addr:ad,lat,lng,alb:1,nowm:nw,ext:nw?extOf(f):'jpg',saved:1});
+        ok++;
+      }catch(e){fail++}
+    }
+  }finally{
+    b.disabled=false;c.disabled=false;b.classList.remove('busy');b.textContent='导入';
   }
-  b.disabled=false;b.classList.remove('busy');b.textContent='导入';
   if(ok&&!cur)edPhAdded=true;
   ovClose['#ov4']();thumbs();refreshPhCounts();
   if(fail)uiAlert(`成功导入 ${ok} 张，另有 ${fail} 张无法读取（可能是不支持的格式）。`);else toast(`已导入 ${ok} 张照片`);
@@ -1052,9 +1058,13 @@ $('#im-ok').onclick=async()=>{
 /* ---------------- 弹层通用绑定 ---------------- */
 ['#ov','#ov2','#ov3','#ov4','#ov-sh','#ov-im','#ovp'].forEach(s=>{
   const el=$(s);el.addEventListener('click',e=>{if(e.target===el)reqClose(s)});bindDrag(s);
-  if(!el.classList.contains('full')){
-    const sc=el.querySelector('.sc'),h=el.querySelector('.sh-h');
-    if(sc&&h)sc.addEventListener('scroll',()=>h.classList.toggle('scrolled',sc.scrollTop>6),{passive:true});
+  const sc=el.querySelector('.sc'),h=el.querySelector('.sh-h');
+  if(sc&&!el.classList.contains('full')){
+    if(h)sc.addEventListener('scroll',()=>h.classList.toggle('scrolled',sc.scrollTop>6),{passive:true});
+    sc.addEventListener('focusin',e=>{
+      if(!e.target.matches('input:not([type=checkbox]):not([type=file]),textarea'))return;
+      setTimeout(()=>{if(document.activeElement===e.target)try{e.target.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}},280);
+    });
   }
 });
 

@@ -117,12 +117,12 @@
     <div class="grp">
       <div class="row"><label for="s">开始</label><input type="datetime-local" id="s"></div>
       <div class="row"><label for="e">结束</label><input type="datetime-local" id="e"></div>
-      <span id="dur" hidden></span>
+      <div class="row-hint" id="dur" hidden></div>
     </div>
 
     <div class="grp">
-      <div class="row"><label for="ad">地点</label><input id="ad" placeholder="下乡地点" autocomplete="off" enterkeyhint="next"></div>
-      <div class="row ta"><textarea id="rs" rows="3" placeholder="事由"></textarea></div>
+      <div class="row"><label for="ad">地点</label><input id="ad" list="ads" placeholder="乡镇、村或单位（选填）" autocomplete="off" enterkeyhint="next"><datalist id="ads"></datalist></div>
+      <div class="row ta"><label class="ta-lb" for="rs">下乡事由 <span class="req">必填</span></label><textarea id="rs" rows="3" placeholder="填写具体工作内容"></textarea></div>
     </div>
 
     <div class="grp">
@@ -150,23 +150,24 @@
     </div>
 
     <div class="grp">
-      <div class="row"><label for="tf">交通补贴</label><input type="number" inputmode="decimal" min="0" step="0.01" id="tf" placeholder="0"></div>
-      <div class="row"><label for="ml">伙食补贴</label><input type="number" inputmode="decimal" min="0" step="0.01" id="ml" placeholder="0"></div>
-      <div class="row">
-        <label for="dy" style="flex:0 0 3.5em">天数</label>
-        <div class="dy-quick" id="dyq">
-          <button type="button" data-d="0.5">0.5</button>
-          <button type="button" data-d="1">1</button>
-          <button type="button" data-d="2">2</button>
+      <div class="row"><label for="tf">交通补贴</label><input type="number" inputmode="decimal" min="0" step="0.01" id="tf" placeholder="0"><span class="unit">元</span></div>
+      <div class="row"><label for="ml">伙食补贴</label><input type="number" inputmode="decimal" min="0" step="0.01" id="ml" placeholder="0"><span class="unit">元</span></div>
+      <div class="row"><label for="dy">下乡天数</label><input type="number" inputmode="decimal" min="0" step="0.5" id="dy" placeholder="0"><span class="unit">天</span></div>
+      <div class="row-chips" id="dyq">
+        <span>常用天数</span>
+        <div class="dy-quick">
+          <button type="button" data-d="0.5">0.5天</button>
+          <button type="button" data-d="1">1天</button>
+          <button type="button" data-d="1.5">1.5天</button>
+          <button type="button" data-d="2">2天</button>
         </div>
-        <input type="number" inputmode="decimal" min="0" step="0.5" id="dy" placeholder="0">
       </div>
-      <span id="sub-live" hidden></span>
+      <div class="row-hint" id="sub-live" hidden></div>
     </div>
 
     <div class="grp">
-      <div class="row ta"><textarea id="nt" rows="2" placeholder="备注"></textarea></div>
-      <div class="row ta"><textarea id="ot" rows="2" placeholder="其他说明"></textarea></div>
+      <div class="row ta"><label class="ta-lb" for="nt">备注</label><textarea id="nt" rows="2" placeholder="显示在 Excel 汇总表备注栏（选填）"></textarea></div>
+      <div class="row ta"><label class="ta-lb" for="ot">其他说明</label><textarea id="ot" rows="2" placeholder="显示在 Word 补助审批表（选填）"></textarea></div>
     </div>
 
     <div class="gh"><span>照片</span><span class="gh-r" id="ph-cnt"></span></div>
@@ -205,7 +206,7 @@
   </div>
   <div class="sc">
     <div class="grp">
-      <div class="row"><label for="nm">姓名</label><input id="nm" placeholder="必填" autocomplete="name"></div>
+      <div class="row"><label for="nm">姓名 <span class="req">必填</span></label><input id="nm" placeholder="填写姓名" autocomplete="name"></div>
       <div class="row"><label for="og">单位</label><input id="og" placeholder="土地综合整治公司" autocomplete="organization"></div>
       <div class="row"><label for="rl">职级</label><select id="rl"><option>普通员工<option>科室负责人<option>领导班子成员</select></div>
       <div class="row" id="jb-row"><label for="jb">职务</label><input id="jb" placeholder="职务" autocomplete="off"></div>
@@ -252,7 +253,7 @@
     <div id="wmf" style="margin-top:14px">
       <div class="grp">
         <div class="row"><label for="pt">时间</label><input type="datetime-local" id="pt"></div>
-        <div class="row ta"><textarea id="pa" rows="2" placeholder="地点"></textarea></div>
+        <div class="row ta"><label class="ta-lb" for="pa">水印地点</label><textarea id="pa" rows="2" placeholder="输入或自动获取地点"></textarea></div>
       </div>
       <div class="grp">
         <button type="button" id="pg" class="row">获取当前地址</button>
@@ -283,7 +284,7 @@
     </div>
     <div id="bwf" style="margin-top:14px">
       <div class="grp">
-        <div class="row ta"><textarea id="bad" rows="2" placeholder="地点"></textarea></div>
+        <div class="row ta"><label class="ta-lb" for="bad">水印地点</label><textarea id="bad" rows="2" placeholder="输入或自动获取地点"></textarea></div>
       </div>
       <div class="grp">
         <button type="button" id="bg" class="row">获取当前地址</button>
