@@ -8,10 +8,10 @@
 <meta name="description" content="下乡外勤台账与报销助手：行程记录、补贴统计、水印照片、汇总表与申报表一键导出">
 <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=21">
+<link rel="manifest" href="manifest.webmanifest?v=22">
 <link rel="apple-touch-icon" href="icon-180.png?v=4">
 <link rel="icon" type="image/png" href="icon-192.png?v=4">
-<link rel="stylesheet" href="app.css?v=21">
+<link rel="stylesheet" href="app.css?v=22">
 <title>下乡记录</title>
 </head><body>
 
@@ -122,21 +122,28 @@
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="cx">取消</button>
-    <b id="ed-t">新增</b>
+    <b id="ed-t">新增下乡记录</b>
     <button class="tbb b" id="ok">保存</button>
   </div>
   <div class="sc">
+    <div class="gh gh-first"><span>行程时间</span></div>
     <div class="grp">
       <div class="row"><label for="s">开始</label><input type="datetime-local" id="s"></div>
       <div class="row"><label for="e">结束</label><input type="datetime-local" id="e"></div>
-      <div class="row-hint" id="dur" hidden></div>
+      <div class="row-hint" id="dur" role="status" hidden></div>
     </div>
 
+    <div class="gh"><span>地点与事由</span></div>
     <div class="grp">
       <div class="row"><label for="ad">地点</label><input id="ad" list="ads" placeholder="乡镇、村或单位（选填）" autocomplete="off" enterkeyhint="next"><datalist id="ads"></datalist></div>
-      <div class="row ta"><label class="ta-lb" for="rs">下乡事由 <span class="req">必填</span></label><textarea id="rs" rows="3" placeholder="填写具体工作内容"></textarea></div>
+      <div class="row ta">
+        <label class="ta-lb" for="rs">下乡事由 <span class="req">必填</span></label>
+        <textarea id="rs" rows="3" placeholder="填写具体工作内容"></textarea>
+        <div class="field-err" id="err-rs" role="alert" hidden></div>
+      </div>
     </div>
 
+    <div class="gh"><span>用车方式</span></div>
     <div class="grp">
       <div class="row-seg">
         <label id="lb-md">交通</label>
@@ -161,8 +168,10 @@
       </div>
     </div>
 
+    <div class="gh"><span>补贴与天数</span></div>
     <div class="grp">
       <div class="row"><label for="tf">交通补贴</label><input type="number" inputmode="decimal" min="0" step="0.01" id="tf" placeholder="0"><span class="unit">元</span></div>
+      <div class="row-hint" id="tf-note" hidden></div>
       <div class="row"><label for="ml">伙食补贴</label><input type="number" inputmode="decimal" min="0" step="0.01" id="ml" placeholder="0"><span class="unit">元</span></div>
       <div class="row"><label for="dy">下乡天数</label><input type="number" inputmode="decimal" min="0" step="0.5" id="dy" placeholder="0"><span class="unit">天</span></div>
       <div class="row-chips" id="dyq">
@@ -174,15 +183,11 @@
           <button type="button" data-d="2">2天</button>
         </div>
       </div>
+      <div class="field-err row-err-box" id="err-sub" role="alert" hidden></div>
       <div class="row-hint" id="sub-live" hidden></div>
     </div>
 
-    <div class="grp">
-      <div class="row ta"><label class="ta-lb" for="nt">备注</label><textarea id="nt" rows="2" placeholder="显示在 Excel 汇总表备注栏（选填）"></textarea></div>
-      <div class="row ta"><label class="ta-lb" for="ot">其他说明</label><textarea id="ot" rows="2" placeholder="显示在 Word 补助审批表（选填）"></textarea></div>
-    </div>
-
-    <div class="gh"><span>照片</span><span class="gh-r" id="ph-cnt"></span></div>
+    <div class="gh"><span>现场照片</span><span class="gh-r" id="ph-cnt"></span></div>
     <div class="grp">
       <div class="row-seg">
         <label id="lb-ty">类型</label>
@@ -194,13 +199,29 @@
         <select id="ty" hidden><option>出发<option>回程<option>加油</select>
       </div>
       <div class="p-btns">
-        <button type="button" id="cam" class="btn t">拍照</button>
-        <button type="button" id="alb" class="btn t2">相册</button>
+        <button type="button" id="cam" class="btn t">现场拍照</button>
+        <button type="button" id="alb" class="btn t2">从相册选图</button>
       </div>
       <div id="th"></div>
     </div>
     <input type="file" id="fc" accept="image/*" capture="environment" hidden>
     <input type="file" id="fa" accept="image/*" multiple hidden>
+
+    <details class="ed-more grp-gap" id="ed-more">
+      <summary class="ed-more-sum">
+        <span>补充说明（选填）</span>
+        <small class="ed-more-sub" id="more-sub">备注 / 其他说明</small>
+        <svg class="ic ed-more-ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="grp">
+        <div class="row ta"><label class="ta-lb" for="nt">备注</label><textarea id="nt" rows="2" placeholder="显示在 Excel 汇总表备注栏（选填）"></textarea></div>
+        <div class="row ta"><label class="ta-lb" for="ot">其他说明</label><textarea id="ot" rows="2" placeholder="显示在 Word 补助审批表（选填）"></textarea></div>
+      </div>
+    </details>
+
+    <div class="ed-foot">
+      <button type="button" id="ok-btm" class="btn pri full-btn">保存记录</button>
+    </div>
 
     <div class="grp grp-gap" id="del-box">
       <button type="button" id="del" class="row rd">删除记录</button>
@@ -213,7 +234,7 @@
   <div class="grab"></div>
   <div class="sh-h">
     <button class="tbb" id="cx2">取消</button>
-    <b id="cfg-t">设置</b>
+    <b id="cfg-t">个人与导出设置</b>
     <button class="tbb b" id="ok2">保存</button>
   </div>
   <div class="sc">
@@ -368,5 +389,5 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button type="button" class="upd-pill" id="upd" hidden>有新版本 · 点此刷新</button>
 
-<script src="app.js?v=21" defer></script>
+<script src="app.js?v=22" defer></script>
 </body></html>

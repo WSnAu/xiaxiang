@@ -4,7 +4,8 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v21';
+const APP_VER='v22';
+const DRAFT_KEY='xx_draft';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
 const ROLES=['普通员工','科室负责人','领导班子成员'];
@@ -297,8 +298,42 @@ async function refreshPhCounts(){
 }
 
 /* ---------------- 新增 / 编辑记录 ---------------- */
-let cur=null,curId=0,edSnap='',edPhAdded=false,saving=false;
+let cur=null,curId=0,edSnap='',edPhAdded=false,edHasDraft=false,dyManual=false,saving=false;
 const edState=()=>F.map(k=>$('#'+k).value).join('\u0001');
+const noTfAllowed=(m,pv)=>m==='公车'||(m==='私车'&&pv!=='是');
+function readDraft(){
+  try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY));return d&&typeof d==='object'&&d.data?d:null}
+  catch(e){return null}
+}
+function writeDraft(){
+  if(!isOpen('#ov'))return;
+  const data={};F.forEach(k=>data[k]=$('#'+k).value);
+  try{localStorage.setItem(DRAFT_KEY,JSON.stringify({mode:cur?'edit':'new',rid:curId,data,ts:Date.now()}))}catch(e){}
+}
+const saveDraftDebounced=debounce(writeDraft,300);
+function clearDraft(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}edHasDraft=false}
+function syncMoreSub(){
+  const has=Boolean($('#nt').value.trim()||$('#ot').value.trim());
+  $('#more-sub').textContent=has?'已填写':'备注 / 其他说明';
+}
+function clearFieldErr(sel){
+  const el=$(sel);if(!el)return;
+  el.removeAttribute('aria-invalid');
+  const row=el.closest('.row');if(row)row.classList.remove('has-err');
+}
+function clearFieldErrs(){
+  ['#s','#e','#rs','#tf','#ml','#dy'].forEach(clearFieldErr);
+  $('#err-rs').hidden=true;$('#err-rs').textContent='';
+  $('#err-sub').hidden=true;$('#err-sub').textContent='';
+}
+function showFieldErr(errSel,inputSel,msg){
+  const errEl=$(errSel),inp=inputSel?$(inputSel):null;
+  if(errEl){errEl.textContent=msg;errEl.hidden=false;if(errSel==='#dur')errEl.classList.add('err')}
+  if(inp){inp.setAttribute('aria-invalid','true');const row=inp.closest('.row');if(row)row.classList.add('has-err')}
+  const target=inp||errEl;
+  if(target)try{target.scrollIntoView({block:'center',behavior:reduced()?'auto':'smooth'})}catch(e){}
+  if(inp&&!inp.disabled)try{inp.focus({preventScroll:true})}catch(e){}
+}
 function syncLiveSub(){
   const tf=$('#tf').value.trim(),ml=$('#ml').value.trim(),el=$('#sub-live');
   if(tf!==''||ml!==''){el.textContent=`补贴小计：¥${fmtN(num(tf)+num(ml))}`;el.hidden=false}
@@ -306,44 +341,75 @@ function syncLiveSub(){
   const dv=$('#dy').value.trim();
   $('#dyq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',dv!==''&&num(b.dataset.d)===num(dv)));
 }
-function syncDur(){
+function syncDur(fromUser=false){
   const s=pdt($('#s').value),e=pdt($('#e').value),el=$('#dur');
   if(isNaN(s)||isNaN(e)){el.hidden=true;el.textContent='';el.classList.remove('err');return}
   el.hidden=false;
   const h=(e-s)/36e5;
-  if(h<=0){el.textContent='结束时间不能早于开始时间，请调整';el.classList.add('err');return}
+  if(h<=0){el.textContent='结束时间必须晚于开始时间，请调整';el.classList.add('err');return}
   el.classList.remove('err');
   const d=Math.floor(h/24),rh=Math.round((h-d*24)*10)/10;
   el.textContent='共计 '+(d?`${d} 天${rh?' '+rh+' 小时':''}`:`${rh} 小时`);
+  if(fromUser&&!dyManual){
+    const d0=new Date(s.getFullYear(),s.getMonth(),s.getDate()),d1=new Date(e.getFullYear(),e.getMonth(),e.getDate());
+    const spanD=Math.round((d1-d0)/864e5);
+    let sug;
+    if(spanD===0){sug=h<=4.5?0.5:1}
+    else{
+      const sh=s.getHours()+s.getMinutes()/60,eh=e.getHours()+e.getMinutes()/60;
+      sug=Math.max(0.5,spanD+(eh<=13?0.5:1)-(sh>=13?0.5:0));
+    }
+    $('#dy').value=String(sug);syncLiveSub();
+  }
+}
+function syncTfLock(){
+  const m=$('#md').value,pv=$('#pv').value,lock=noTfAllowed(m,pv),tf=$('#tf'),note=$('#tf-note');
+  tf.disabled=lock;
+  if(lock){
+    tf.value='';clearFieldErr('#tf');
+    note.textContent=m==='公车'?'公车不享受交通补贴，已自动清零':'私车交通补贴归车辆提供者，非车主已自动清零';
+    note.hidden=false;
+  }else{
+    note.hidden=true;
+  }
+  syncLiveSub();
 }
 function togg(){
   const m=$('#md').value;
   $('#gp').hidden=m==='公共交通';$('#gv').hidden=m!=='私车';$('#cp-row').hidden=$('#pv').value!=='是';
-  syncMd();syncPv();
+  syncMd();syncPv();syncTfLock();
 }
 function edit(r){
   cur=r||null;curId=r?r.id:newId();edPhAdded=false;
+  const dr=readDraft();
+  const match=dr&&((!r&&dr.mode==='new')||(r&&dr.mode==='edit'&&Number(dr.rid)===Number(r.id)));
   let d=r;
   if(!d){
     const l=sortRecs([...recs]).pop()||{},m=curMon(),t=ymd(),day=t.slice(0,7)===m?t:`${m}-01`;
     d={s:day+'T08:30',e:day+'T17:30',md:MODES.includes(l.md)?l.md:'公车',pl:l.pl||'',pv:'否',dy:'1'};
   }
+  if(match){if(!r&&Number(dr.rid)>0)curId=Number(dr.rid);d=dr.data;edHasDraft=true}
+  else edHasDraft=false;
+  dyManual=Boolean(r||match);
   F.forEach(k=>$('#'+k).value=d[k]??'');
   if(!MODES.includes($('#md').value))$('#md').value='公车';
   if($('#pv').value!=='是')$('#pv').value='否';
-  $('#ed-t').textContent=r?'编辑':'新增';
+  $('#ed-t').textContent=r?'编辑下乡记录':'新增下乡记录';
   $('#del-box').hidden=!r;
-  togg();syncTy();syncLiveSub();syncDur();
+  clearFieldErrs();togg();syncTy();syncLiveSub();syncDur(false);
+  $('#ed-more').open=Boolean($('#nt').value.trim()||$('#ot').value.trim());syncMoreSub();
   $('#pls').innerHTML=[...new Set(recs.map(x=>x.pl).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
   $('#ads').innerHTML=[...new Set(recs.map(x=>x.ad).filter(Boolean))].reverse().slice(0,25).map(a=>`<option value="${esc(a)}">`).join('');
   $('#th').innerHTML='';$('#ph-cnt').textContent='';
   edSnap=edState();
   openOv('#ov');$('#ov .sc').scrollTop=0;
   thumbs();
+  if(match)toast(r?'已恢复上次未保存的修改':'已恢复上次未保存的草稿','info',2200);
 }
 async function cancelEdit(){
   const sh=$('#ov .sh');if(sh)sh.style.transform='';
-  if((edState()!==edSnap||edPhAdded)&&!await uiConfirm(cur?'当前修改尚未保存，确定放弃吗？':'这条新记录尚未保存，确定放弃吗？',{ok:'放弃',danger:true}))return;
+  if((edState()!==edSnap||edPhAdded||edHasDraft)&&!await uiConfirm(cur?'当前修改尚未保存，确定放弃吗？':'这条新记录尚未保存，确定放弃吗？',{ok:'放弃',danger:true}))return;
+  clearDraft();
   closeOv('#ov');setTimeout(()=>revokeIn($('#th')),320);
   if(!cur){
     const id=curId;
@@ -354,34 +420,38 @@ async function cancelEdit(){
 ovClose['#ov']=cancelEdit;
 async function saveEdit(){
   if(saving)return;
+  clearFieldErrs();
   const o={};F.forEach(k=>o[k]=$('#'+k).value.trim());
   o.s=o.s.slice(0,16);o.e=o.e.slice(0,16);
-  if(!TRE.test(o.s)||!TRE.test(o.e))return uiAlert('请填写完整的开始时间和结束时间');
-  if(o.e<=o.s)return uiAlert('结束时间须晚于开始时间');
-  if(!o.rs){await uiAlert('请填写具体下乡事由');$('#rs').focus();return}
-  for(const k of ['tf','ml','dy'])if(o[k]!==''){const n=Number(o[k]);if(!Number.isFinite(n)||n<0)return uiAlert('补贴金额和天数需填写不小于 0 的数字');o[k]=String(n)}
+  if(!TRE.test(o.s)||!TRE.test(o.e))return showFieldErr('#dur',!TRE.test(o.s)?'#s':'#e','请填写完整的开始时间和结束时间');
+  if(o.e<=o.s)return showFieldErr('#dur','#e','结束时间必须晚于开始时间，请调整');
+  if(!o.rs)return showFieldErr('#err-rs','#rs','请填写具体下乡事由');
+  for(const k of ['tf','ml','dy'])if(o[k]!==''){const n=Number(o[k]);if(!Number.isFinite(n)||n<0)return showFieldErr('#err-sub','#'+k,'补贴金额和天数需填写不小于 0 的数字');o[k]=String(n)}
   const cf=findConflicts(o,recs,cur?cur.id:null,false);
-  if(cf.byTime.length){const x=cf.byTime[0];return uiAlert(`与已有记录时间重叠：\n${fmtRange(x)}（${x.ad||x.rs}）\n请调整起止时间。`,'时间冲突')}
+  if(cf.byTime.length){const x=cf.byTime[0];return showFieldErr('#dur','#s',`与已有记录时间重叠：${fmtRange(x)}（${x.ad||x.rs}），请调整起止时间`)}
   if(o.md==='公共交通')o.pl='';
   if(o.md!=='私车'){o.pv='否';o.cp=''}
   if(o.pv!=='是')o.cp='';
-  saving=true;
+  if(noTfAllowed(o.md,o.pv))o.tf='';
+  saving=true;$('#ok').disabled=true;$('#ok-btm').disabled=true;
   try{
     const isNew=!cur,id=cur?cur.id:curId,backup=cur?{...cur}:null;
     if(cur)Object.assign(cur,o);else recs.push({id,...o});
     if(!save()){if(backup)Object.assign(cur,backup);else recs=recs.filter(r=>r.id!==id);return}
+    clearDraft();
     closeOv('#ov');setTimeout(()=>revokeIn($('#th')),320);
     const m=o.s.slice(0,7),cm=curMon(),dir=m===cm?0:m>cm?1:-1;
     if(dir)$('#mon').value=m;
     render({anim:!!dir,dir,hl:id});
     toast(isNew?'已保存新记录':'记录已更新');
-  }finally{saving=false}
+  }finally{saving=false;$('#ok').disabled=false;$('#ok-btm').disabled=false}
 }
 async function delEdit(){
   if(!cur)return;
   if(!await uiConfirm('删除后无法恢复，这条记录的照片也会一并删除。',{title:'删除这条记录？',ok:'删除',danger:true}))return;
   const id=cur.id;recs=recs.filter(r=>r!==cur);
   if(!save())return;
+  clearDraft();
   closeOv('#ov');setTimeout(()=>revokeIn($('#th')),320);render();toast('已删除记录');
   try{const a=await phAll();await Promise.all(a.filter(p=>p.rid==id).map(p=>phDel(p.id)))}catch(e){}
   refreshPhCounts();
@@ -389,16 +459,25 @@ async function delEdit(){
 $('#add').onclick=()=>edit();
 $('#cx').onclick=()=>reqClose('#ov');
 $('#ok').onclick=saveEdit;
+$('#ok-btm').onclick=saveEdit;
 $('#del').onclick=delEdit;
-$('#md').onchange=togg;$('#pv').onchange=togg;
-$('#dyq').onclick=e=>{const b=e.target.closest('button[data-d]');if(!b)return;$('#dy').value=b.dataset.d;syncLiveSub()};
-['#tf','#ml','#dy'].forEach(s=>$(s).addEventListener('input',syncLiveSub));
+$('#md').onchange=()=>{togg();saveDraftDebounced()};$('#pv').onchange=()=>{togg();saveDraftDebounced()};
+$('#dyq').onclick=e=>{const b=e.target.closest('button[data-d]');if(!b)return;dyManual=true;$('#dy').value=b.dataset.d;clearFieldErr('#dy');$('#err-sub').hidden=true;syncLiveSub();saveDraftDebounced()};
+$('#dy').addEventListener('input',()=>{dyManual=true;clearFieldErr('#dy');$('#err-sub').hidden=true;syncLiveSub()});
+['#tf','#ml'].forEach(s=>$(s).addEventListener('input',()=>{clearFieldErr(s);$('#err-sub').hidden=true;syncLiveSub()}));
+$('#rs').addEventListener('input',()=>{clearFieldErr('#rs');$('#err-rs').hidden=true;$('#err-rs').textContent=''});
+['#nt','#ot'].forEach(s=>$(s).addEventListener('input',syncMoreSub));
+$('#ov .sc').addEventListener('input',saveDraftDebounced);
+$('#ov .sc').addEventListener('change',saveDraftDebounced);
 $('#s').addEventListener('change',()=>{
+  clearFieldErr('#s');clearFieldErr('#e');
   const s=$('#s').value,e=$('#e').value;
   if(TRE.test(s)&&TRE.test(e)&&e.slice(0,10)<s.slice(0,10))$('#e').value=s.slice(0,10)+e.slice(10,16);
-  syncDur();
+  syncDur(true);
 });
-$('#s').addEventListener('input',syncDur);$('#e').addEventListener('input',syncDur);$('#e').addEventListener('change',syncDur);
+$('#s').addEventListener('input',()=>{clearFieldErr('#s');clearFieldErr('#e');syncDur(true)});
+$('#e').addEventListener('input',()=>{clearFieldErr('#s');clearFieldErr('#e');syncDur(true)});
+$('#e').addEventListener('change',()=>{clearFieldErr('#s');clearFieldErr('#e');syncDur(true)});
 $('#list').addEventListener('click',e=>{const c=e.target.closest('.c[data-id]');if(!c)return;const r=recs.find(x=>String(x.id)===c.dataset.id);if(r)edit(r)});
 $('#list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.c[data-id]')){e.preventDefault();e.target.click()}});
 
@@ -686,6 +765,7 @@ $('#po').onclick=async()=>{
     const toStore={...p};delete toStore._wm;
     try{await phPut(toStore)}catch(e){return uiAlert('照片保存失败：'+(e&&e.message||'存储不可用'))}
     if(wasNew&&!cur)edPhAdded=true;
+    writeDraft();
     const shouldAuto=cfg.autoSavePh!==false&&!p.alb&&wasNew;
     dropPh();thumbs();refreshPhCounts();
     if(shouldAuto){
@@ -745,6 +825,7 @@ $('#bo').onclick=async()=>{
     b.disabled=false;c.disabled=false;b.classList.remove('busy');b.textContent='导入';
   }
   if(ok&&!cur)edPhAdded=true;
+  if(ok)writeDraft();
   ovClose['#ov4']();thumbs();refreshPhCounts();
   if(fail)uiAlert(`成功导入 ${ok} 张，另有 ${fail} 张无法读取（可能是不支持的格式）。`);else toast(`已导入 ${ok} 张照片`);
 };
@@ -1164,9 +1245,18 @@ $('#mtoday').onclick=()=>{const t=ymd().slice(0,7),cm=curMon();if(cm===t)return;
 }
 
 /* ---------------- 初始化 ---------------- */
+async function cleanOrphanPhotos(){
+  try{
+    const keep=new Set(recs.map(r=>String(r.id)));
+    const dr=readDraft();if(dr&&dr.rid)keep.add(String(dr.rid));
+    const all=await phAll();
+    await Promise.all(all.filter(p=>!keep.has(String(p.rid))).map(p=>phDel(p.id)));
+  }catch(e){}
+}
 $('#ver').textContent=`版本：${APP_VER}`;
 $('#mon').value=ymd().slice(0,7);
 render();
+cleanOrphanPhotos();
 {
   const nav=$('#nav');
   if(nav){
