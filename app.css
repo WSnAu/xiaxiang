@@ -255,6 +255,7 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;str
   white-space:nowrap;
 }
 .dock-btn svg.ic{width:17px;height:17px}
+.dock-btn:disabled{opacity:.45}
 .dock-btn.pri{
   background:var(--bl);border-color:var(--bl);color:#fff;
 }
@@ -311,10 +312,10 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;str
 }
 .t2{font-size:var(--fs-sm);color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
 .meta{
-  display:flex;align-items:center;gap:var(--sp-1);flex-wrap:nowrap;overflow:hidden;
-  margin-top:2px;font-size:var(--fs-xs);color:var(--t3);line-height:1.2;
+  display:flex;align-items:center;row-gap:var(--sp-1);column-gap:var(--sp-1);flex-wrap:wrap;overflow:visible;
+  margin-top:2px;font-size:var(--fs-xs);color:var(--t3);line-height:1.4;
 }
-.meta-txt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.meta-txt{display:inline-flex;align-items:center;white-space:nowrap;flex:none;color:var(--t2)}
 .tag{
   display:inline-flex;align-items:center;
   font-size:var(--fs-xs);font-weight:500;line-height:1;
@@ -532,8 +533,8 @@ button.rd:hover{background:var(--rd-s)}
 
 /* Generic busy spinner */
 .busy{pointer-events:none}
-button.row.busy svg.ic,.btn.busy svg.ic{display:none}
-button.row.busy::before,.btn.busy::before,.tbb.busy::after{
+button.row.busy svg.ic,.btn.busy svg.ic,.dock-btn.busy svg.ic{display:none}
+button.row.busy::before,.btn.busy::before,.dock-btn.busy::before,.tbb.busy::after{
   content:"";width:15px;height:15px;border-radius:50%;flex:none;
   border:2px solid currentColor;border-right-color:transparent;
   animation:spin .7s linear infinite;
@@ -635,6 +636,7 @@ button.row.busy::before,.btn.busy::before,.tbb.busy::after{
   color:var(--t2);font-size:var(--fs-sm);font-weight:600;
   background:var(--fill);padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);
 }
+.pv-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:var(--sp-1)}
 .pv-stage{position:relative;margin:0 auto 14px;overflow:hidden;animation:fadeIn .22s ease}
 .pv-stage.pg-l{animation:pageL .3s var(--ease)}
 .pv-stage.pg-r{animation:pageR .3s var(--ease)}
@@ -776,17 +778,24 @@ button.row.busy::before,.btn.busy::before,.tbb.busy::after{
   box-shadow:var(--sh-lg);
   overflow:hidden;
 }
+.as-hd{
+  padding:var(--sp-2) var(--sp-4);font-size:var(--fs-xs);font-weight:600;color:var(--t2);
+  background:var(--card2);border-bottom:.5px solid var(--sep);text-align:left;
+}
 .as-item{
   position:relative;width:100%;border:0;background:transparent;color:var(--bl);
   height:52px;padding:0 var(--sp-4);font-size:var(--fs-md);font-weight:500;
-  display:flex;align-items:center;justify-content:center;
+  display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);text-align:left;
 }
 .as-item + .as-item::before{
   content:"";position:absolute;top:0;left:var(--sp-4);right:var(--sp-4);
   height:.5px;background:var(--sep);
 }
 .as-item:active{background:var(--fill);opacity:1}
-.as-item.cancel{font-weight:600;color:var(--tx)}
+.as-item:disabled{color:var(--t3);opacity:.55}
+.as-item:disabled:active{background:transparent}
+.as-sub{font-size:var(--fs-xs);font-weight:400;color:var(--t2);flex:none}
+.as-item.cancel{justify-content:center;font-weight:600;color:var(--tx)}
 
 /* ---------- Keyframes ---------- */
 @keyframes spin{to{transform:rotate(360deg)}}
