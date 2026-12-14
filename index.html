@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-title" content="下乡记录">
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="下乡外勤台账与报销助手：行程记录、补贴统计、水印照片、汇总表与申报表一键导出">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=17">
+<meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest?v=19">
 <link rel="apple-touch-icon" href="icon-180.png?v=4">
 <link rel="icon" type="image/png" href="icon-192.png?v=4">
-<link rel="stylesheet" href="app.css?v=17">
+<link rel="stylesheet" href="app.css?v=19">
 <title>下乡记录</title>
 </head><body>
 
@@ -21,7 +21,7 @@
     <h1 class="nav-t">下乡记录</h1>
     <button type="button" class="nav-user" id="bs" aria-label="个人设置">
       <span id="nav-nm">未填姓名 · 设置</span>
-      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
   </div>
 </nav>
@@ -31,17 +31,17 @@
     <div class="mon-bar">
       <div class="m-side">
         <button type="button" class="m-step" id="mprev" aria-label="上个月">
-          <svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+          <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
       </div>
       <div class="m-pick">
-        <span class="m-label" id="mlab"><span></span><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+        <span class="m-label" id="mlab"><span></span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
         <input type="month" id="mon" aria-label="选择月份">
       </div>
       <div class="m-side end">
         <button type="button" class="m-today" id="mtoday" hidden>回本月</button>
         <button type="button" class="m-step" id="mnext" aria-label="下个月">
-          <svg class="ic" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+          <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
         </button>
       </div>
     </div>
@@ -59,15 +59,15 @@
 <div class="dock" id="dock">
   <div class="dock-in">
     <button type="button" class="dock-btn" id="bv">
-      <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
       <span>预览表单</span>
     </button>
     <button type="button" class="dock-btn" id="bmore">
-      <svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
       <span>导出与分享</span>
     </button>
     <button type="button" class="dock-btn pri" id="add">
-      <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       <span>记一笔</span>
     </button>
   </div>
@@ -76,7 +76,7 @@
 
 <!-- 导出与分享菜单 -->
 <div id="ov-act" class="ov" hidden>
-  <div class="as-wrap">
+  <div class="as-wrap" role="dialog" aria-modal="true" aria-label="导出与分享">
     <div class="as-grp">
       <button type="button" class="as-item" id="bx">导出 Excel 汇总表</button>
       <button type="button" class="as-item" id="bd">导出 Word 申报表</button>
@@ -91,17 +91,25 @@
 </div>
 
 <!-- 预览 -->
-<div id="ovp" class="ov full" hidden><div class="sh">
-  <div class="sh-h pv-h">
-    <button class="tbb" id="pvb"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>返回</button>
-    <div class="sel-w"><select id="pvk" class="sel" aria-label="切换预览表单"></select></div>
+<div id="ovp" class="ov full" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="表单预览">
+  <div class="sh-h">
+    <button type="button" class="tbb" id="pvb"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>返回</button>
+    <b>表单预览</b>
     <button type="button" class="tbb b" id="pv-exp">导出</button>
+  </div>
+  <div class="pv-tabs">
+    <div class="seg" id="seg-pvk" role="group" aria-label="切换预览表单">
+      <button type="button" data-v="下乡汇总表">汇总表</button>
+      <button type="button" data-v="下乡申请表" id="pvk-app">申请表</button>
+      <button type="button" data-v="下乡补助审批表">补助审批表</button>
+    </div>
+    <select id="pvk" hidden><option>下乡汇总表</option><option>下乡申请表</option><option>下乡补助审批表</option></select>
   </div>
   <div id="pvc" class="sc"></div>
   <div class="pf" id="pvn">
-    <button class="tbb" id="pvp"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>上一份</button>
+    <button type="button" class="tbb" id="pvp"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>上一份</button>
     <span id="pvl"></span>
-    <button class="tbb" id="pvx" style="justify-content:flex-end">下一份<svg class="ic" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+    <button type="button" class="tbb" id="pvx" style="justify-content:flex-end">下一份<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
   </div>
 </div></div>
 
@@ -127,8 +135,8 @@
 
     <div class="grp">
       <div class="row-seg">
-        <label>交通</label>
-        <div class="seg" id="seg-md">
+        <label id="lb-md">交通</label>
+        <div class="seg" id="seg-md" role="group" aria-labelledby="lb-md">
           <button type="button" data-v="公车">公车</button>
           <button type="button" data-v="私车">私车</button>
           <button type="button" data-v="公共交通">公共交通</button>
@@ -138,8 +146,8 @@
       <div id="gp"><div class="row"><label for="pl">车牌</label><input id="pl" list="pls" placeholder="车牌号" autocomplete="off" autocapitalize="characters"><datalist id="pls"></datalist></div></div>
       <div id="gv">
         <div class="row-seg">
-          <label>提供车辆</label>
-          <div class="seg" id="seg-pv">
+          <label id="lb-pv">提供车辆</label>
+          <div class="seg" id="seg-pv" role="group" aria-labelledby="lb-pv">
             <button type="button" data-v="否">否</button>
             <button type="button" data-v="是">是</button>
           </div>
@@ -173,8 +181,8 @@
     <div class="gh"><span>照片</span><span class="gh-r" id="ph-cnt"></span></div>
     <div class="grp">
       <div class="row-seg">
-        <label>类型</label>
-        <div class="seg" id="seg-ty">
+        <label id="lb-ty">类型</label>
+        <div class="seg" id="seg-ty" role="group" aria-labelledby="lb-ty">
           <button type="button" data-v="出发">出发</button>
           <button type="button" data-v="回程">回程</button>
           <button type="button" data-v="加油">加油</button>
@@ -190,7 +198,7 @@
     <input type="file" id="fc" accept="image/*" capture="environment" hidden>
     <input type="file" id="fa" accept="image/*" multiple hidden>
 
-    <div class="grp" id="del-box" style="margin-top:16px">
+    <div class="grp grp-gap" id="del-box">
       <button type="button" id="del" class="row rd">删除记录</button>
     </div>
   </div>
@@ -208,7 +216,15 @@
     <div class="grp">
       <div class="row"><label for="nm">姓名 <span class="req">必填</span></label><input id="nm" placeholder="填写姓名" autocomplete="name"></div>
       <div class="row"><label for="og">单位</label><input id="og" placeholder="土地综合整治公司" autocomplete="organization"></div>
-      <div class="row"><label for="rl">职级</label><select id="rl"><option>普通员工<option>科室负责人<option>领导班子成员</select></div>
+      <div class="row-seg stack">
+        <label id="lb-rl">职级</label>
+        <div class="seg" id="seg-rl" role="group" aria-labelledby="lb-rl">
+          <button type="button" data-v="普通员工">普通员工</button>
+          <button type="button" data-v="科室负责人">科室负责人</button>
+          <button type="button" data-v="领导班子成员">领导班子成员</button>
+        </div>
+        <select id="rl" hidden><option>普通员工<option>科室负责人<option>领导班子成员</select>
+      </div>
       <div class="row" id="jb-row"><label for="jb">职务</label><input id="jb" placeholder="职务" autocomplete="off"></div>
     </div>
 
@@ -239,8 +255,8 @@
     <div class="img-stage"><img id="pi" alt="照片预览"></div>
     <div class="grp">
       <div class="row-seg">
-        <label>类型</label>
-        <div class="seg" id="seg-pty">
+        <label id="lb-pty">类型</label>
+        <div class="seg" id="seg-pty" role="group" aria-labelledby="lb-pty">
           <button type="button" data-v="出发">出发</button>
           <button type="button" data-v="回程">回程</button>
           <button type="button" data-v="加油">加油</button>
@@ -251,7 +267,7 @@
     <div class="grp" id="gw">
       <div class="row"><label for="wsw">水印</label><input type="checkbox" class="sw" id="wsw"></div>
     </div>
-    <div id="wmf" style="margin-top:14px">
+    <div id="wmf" class="grp-gap">
       <div class="grp">
         <div class="row"><label for="pt">时间</label><input type="datetime-local" id="pt"></div>
         <div class="row ta"><label class="ta-lb" for="pa">水印地点</label><textarea id="pa" rows="2" placeholder="输入或自动获取地点"></textarea></div>
@@ -283,7 +299,7 @@
       <div class="row"><label>类型</label><span id="bty" style="margin-left:auto;color:var(--t2)"></span></div>
       <div class="row"><label for="bsw">水印</label><input type="checkbox" class="sw" id="bsw"></div>
     </div>
-    <div id="bwf" style="margin-top:14px">
+    <div id="bwf" class="grp-gap">
       <div class="grp">
         <div class="row ta"><label class="ta-lb" for="bad">水印地点</label><textarea id="bad" rows="2" placeholder="输入或自动获取地点"></textarea></div>
       </div>
@@ -304,7 +320,7 @@
   </div>
   <div class="sc">
     <div class="pick-bar">
-      <div class="seg" id="sh-scope">
+      <div class="seg" id="sh-scope" role="group" aria-label="记录范围">
         <button type="button" data-v="month">本月</button>
         <button type="button" data-v="all">全部</button>
       </div>
@@ -326,8 +342,8 @@
     <div class="imp-meta" id="im-meta"></div>
     <div class="grp">
       <div class="row-seg" id="im-dup-row">
-        <label>冲突</label>
-        <div class="seg" id="im-dup">
+        <label id="lb-dup">冲突</label>
+        <div class="seg" id="im-dup" role="group" aria-labelledby="lb-dup">
           <button type="button" data-v="skip">跳过</button>
           <button type="button" data-v="overwrite">覆盖</button>
         </div>
@@ -341,12 +357,12 @@
 
 <!-- 对话框 -->
 <div id="dlg" class="dlg-ov" hidden><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-m">
-  <div class="dlg-b"><h3 id="dlg-t"></h3><p id="dlg-m"></p></div>
+  <div class="dlg-b"><h2 id="dlg-t"></h2><p id="dlg-m"></p></div>
   <div class="dlg-f"><button type="button" id="dlg-c" class="dlg-btn">取消</button><button type="button" id="dlg-o" class="dlg-btn pri">确定</button></div>
 </div></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button type="button" class="upd-pill" id="upd" hidden>有新版本 · 点此刷新</button>
 
-<script src="app.js?v=17" defer></script>
+<script src="app.js?v=19" defer></script>
 </body></html>

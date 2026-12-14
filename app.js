@@ -4,7 +4,7 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v17';
+const APP_VER='v19';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
 const ROLES=['普通员工','科室负责人','领导班子成员'];
@@ -82,9 +82,9 @@ const inMonth=()=>sortRecs(recs.filter(r=>String(r.s).slice(0,7)===curMon()));
 
 /* ---------------- 轻提示 ---------------- */
 const ICON={
-  ok:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
-  err:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>',
-  info:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>'
+  ok:'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
+  err:'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>',
+  info:'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>'
 };
 let _tt=0;
 function toast(msg,type='ok',dur=2200){
@@ -121,6 +121,8 @@ const uiConfirm=(msg,o={})=>dialog({msg,cancel:'取消',...o});
 
 /* ---------------- 弹层管理：打开/关闭动画、滚动锁定、下拉关闭、ESC ---------------- */
 const ovStack=[],ovClose={};
+const FOCUSABLE='button:not([disabled]):not([hidden]),a[href],input:not([disabled]):not([type=hidden]):not([hidden]),select:not([disabled]):not([hidden]),textarea:not([disabled]):not([hidden]),[tabindex]:not([tabindex="-1"]):not([hidden])';
+const focusables=el=>[...el.querySelectorAll(FOCUSABLE)].filter(n=>n.offsetParent!==null||n.getClientRects().length>0);
 const isOpen=sel=>{const el=$(sel);return !el.hidden&&!el.classList.contains('closing')};
 function syncLock(){
   const d=document.documentElement;
@@ -131,13 +133,23 @@ function openOv(sel){
   const el=$(sel);clearTimeout(el._ct);el.classList.remove('closing');el.style.backgroundColor='';
   const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}
   const h=el.querySelector('.sh-h');if(h)h.classList.remove('scrolled');
+  if(el.hidden)el._prevFocus=document.activeElement;
   el.hidden=false;
   const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);ovStack.push(sel);syncLock();
+  const dlgEl=el.querySelector('[role="dialog"]')||el.querySelector('.sh,.as-wrap')||el;
+  if(dlgEl&&!dlgEl.hasAttribute('tabindex'))dlgEl.setAttribute('tabindex','-1');
+  setTimeout(()=>{if(isOpen(sel)&&dlgEl)try{dlgEl.focus({preventScroll:true})}catch(e){}},40);
 }
 function closeOv(sel){
   const el=$(sel);if(el.hidden||el.classList.contains('closing'))return;
   const i=ovStack.indexOf(sel);if(i>=0)ovStack.splice(i,1);el.style.backgroundColor='';
-  const fin=()=>{el.hidden=true;el.classList.remove('closing');const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}syncLock()};
+  const fin=()=>{
+    el.hidden=true;el.classList.remove('closing');
+    const sh=el.querySelector('.sh');if(sh){sh.style.transform='';sh.style.transition=''}
+    syncLock();
+    const prev=el._prevFocus;el._prevFocus=null;
+    if(prev&&prev.isConnected&&typeof prev.focus==='function')try{prev.focus({preventScroll:true})}catch(e){}
+  };
   if(reduced())return fin();
   el.classList.add('closing');el._ct=setTimeout(fin,220);
 }
@@ -167,8 +179,16 @@ function bindDrag(sel){
   });
 }
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||!$('#dlg').hidden)return;
-  const top=ovStack[ovStack.length-1];if(top){e.preventDefault();reqClose(top)}
+  if(!$('#dlg').hidden)return;
+  const top=ovStack[ovStack.length-1];if(!top)return;
+  if(e.key==='Escape'){e.preventDefault();reqClose(top);return}
+  if(e.key==='Tab'){
+    const el=$(top),list=focusables(el);
+    if(!list.length){e.preventDefault();return}
+    const first=list[0],last=list[list.length-1],act=document.activeElement;
+    if(e.shiftKey){if(act===first||!el.contains(act)){e.preventDefault();last.focus()}}
+    else{if(act===last||!el.contains(act)){e.preventDefault();first.focus()}}
+  }
 });
 
 /* ---------------- 分段控件（滑动指示器） ---------------- */
@@ -183,10 +203,10 @@ function bindSeg(segSel,selSel){
     sel.value=b.dataset.v;sync();sel.dispatchEvent(new Event('change'))});
   sync();return sync;
 }
-const syncMd=bindSeg('#seg-md','#md'),syncPv=bindSeg('#seg-pv','#pv'),syncTy=bindSeg('#seg-ty','#ty'),syncPty=bindSeg('#seg-pty','#pty');
+const syncMd=bindSeg('#seg-md','#md'),syncPv=bindSeg('#seg-pv','#pv'),syncRl=bindSeg('#seg-rl','#rl'),syncTy=bindSeg('#seg-ty','#ty'),syncPty=bindSeg('#seg-pty','#pty'),syncPvk=bindSeg('#seg-pvk','#pvk');
 
 /* ---------------- 主页渲染 ---------------- */
-const PH_IC='<svg class="ic" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+const PH_IC='<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
 const phBadge=n=>`<span class="meta-ph">${PH_IC}${n}</span>`;
 let firstRender=true,phCounts={};
 function countTo(el,to,fmt,dec){
@@ -230,7 +250,7 @@ function cardHTML(r,i,anim,td){
     </div>
     <div class="a">
       <div class="amt"><b class="${amt?'':'zero'}">¥${fmtN(amt)}</b><small>${dy?fmtN(dy)+' 天':'—'}</small></div>
-      <svg class="ic chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      <svg class="ic chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
     </div>
   </div>`;
 }
@@ -252,8 +272,7 @@ function render(o={}){
   }else kSub.hidden=true;
   const anim=(o.anim||firstRender)&&!reduced();firstRender=false;
   if(!rs.length){
-    list.innerHTML=`<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><h3>本月暂无下乡记录</h3><p>点击下方“记一笔”记录行程、补贴与现场水印照片</p><button class="ibtn pri" id="add-empty" type="button">记第一笔</button></div>`;
-    $('#add-empty').onclick=()=>edit();
+    list.innerHTML=`<div class="empty"><svg class="ic empty-svg" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><h2>本月暂无下乡记录</h2><p>点击底部“记一笔”记录行程、补贴与现场水印照片，数据保存在本机、离线可用</p></div>`;
     return;
   }
   const td=ymd();
@@ -388,7 +407,7 @@ function cfgOpen(){
   $('#nm').value=cfg.name||'';$('#og').value=cfg.org||DEF_ORG;$('#ky').value=cfg.key||'';
   $('#rl').value=ROLES.includes(cfg.rl)?cfg.rl:'普通员工';$('#jb').value=cfg.jb||'';
   $('#asw').checked=cfg.autoSavePh!==false;
-  syncProf();openOv('#ov2');$('#ov2 .sc').scrollTop=0;
+  syncRl();syncProf();openOv('#ov2');$('#ov2 .sc').scrollTop=0;
 }
 $('#bs').onclick=cfgOpen;
 $('#bmore').onclick=()=>openOv('#ov-act');
@@ -536,7 +555,7 @@ async function thumbs(){
   if(my!==tk)return;
   revokeIn(box);
   $('#ph-cnt').textContent=a.length?`${a.length} 张`:'';
-  box.innerHTML=a.map((p,i)=>`<div class="tb sk" style="animation-delay:${Math.min(i,8)*30}ms"><span class="tb-lb">${esc(p.type)}</span></div>`).join('');
+  box.innerHTML=a.map((p,i)=>`<button type="button" class="tb sk" aria-label="查看${esc(p.type)}照片" style="animation-delay:${Math.min(i,8)*30}ms"><span class="tb-lb">${esc(p.type)}</span></button>`).join('');
   const els=[...box.children];
   els.forEach((d,i)=>d.onclick=()=>pv(a[i]));
   for(let i=0;i<a.length;i++){
@@ -921,7 +940,7 @@ function pvDraw(dir=0){
   const rs=inMonth(),k=$('#pvk').value,c=$('#pvc'),w=Math.max(240,c.clientWidth-24);
   const warn=!cfg.name?`<div class="pv-warn"><span>尚未填写姓名，表内姓名栏为空</span><button type="button" id="pv-setnm">去填写</button></div>`:'';
   if(!rs.length){
-    c.innerHTML=warn+'<div class="empty"><div class="empty-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><h3>该月份没有可预览的记录</h3><p>请先新增下乡记录后再查看汇总表或申报表</p></div>';
+    c.innerHTML=warn+'<div class="empty"><svg class="ic empty-svg" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><h2>该月份没有可预览的记录</h2><p>请先新增下乡记录后再查看汇总表或申报表</p></div>';
     $('#pvn').hidden=true;$('#pv-exp').disabled=true;
     const sb=$('#pv-setnm');if(sb)sb.onclick=cfgOpen;
     return;
@@ -950,7 +969,11 @@ function pvDraw(dir=0){
 }
 function pvGo(d){const n=inMonth().length,i=pidx+d;if(i<0||i>=n)return;pidx=i;pvDraw(d);$('#pvc').scrollTop=0}
 $('#bv').onclick=()=>{
-  $('#pvk').innerHTML=['下乡汇总表',cfg.rl==='领导班子成员'?'领导班子成员下乡报备表':'下乡申请表','下乡补助审批表'].map(k=>`<option>${k}</option>`).join('');
+  const appName=cfg.rl==='领导班子成员'?'领导班子成员下乡报备表':'下乡申请表';
+  const appBtn=$('#pvk-app');
+  if(appBtn){appBtn.dataset.v=appName;appBtn.textContent=cfg.rl==='领导班子成员'?'报备表':'申请表'}
+  $('#pvk').innerHTML=['下乡汇总表',appName,'下乡补助审批表'].map(k=>`<option>${k}</option>`).join('');
+  syncPvk();
   pidx=0;pvZoomed=false;openOv('#ovp');$('#pvc').scrollTop=0;pvDraw();
 };
 $('#pvk').onchange=()=>{pidx=0;pvZoomed=false;$('#pvc').scrollTop=0;pvDraw()};
@@ -969,11 +992,11 @@ window.addEventListener('resize',debounce(()=>{if(isOpen('#ovp'))pvDraw()},160))
 /* ---------------- 分享 ---------------- */
 let shScope='month',shSel=new Set();
 const shPool=()=>shScope==='month'?inMonth():[...recs].sort((a,b)=>a.s<b.s?1:a.s>b.s?-1:0);
-const CHK='<span class="pick-chk"><svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>';
+const CHK='<span class="pick-chk"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>';
 function renderSh(){
   const pool=shPool();
   segSet($('#sh-scope'),shScope);
-  $('#sh-list').innerHTML=pool.length?pool.map(r=>`<div class="pick-item${shSel.has(r.id)?' on':''}" data-id="${r.id}">${CHK}
+  $('#sh-list').innerHTML=pool.length?pool.map(r=>`<div class="pick-item${shSel.has(r.id)?' on':''}" data-id="${r.id}" role="checkbox" tabindex="0" aria-checked="${shSel.has(r.id)}">${CHK}
       <div class="pick-m"><div class="pick-t">${esc(r.s.slice(0,10))} · ${esc(r.ad||r.rs)}</div>
       <div class="pick-s">${esc(r.rs)} · ${esc(r.md)}${r.pl?' '+esc(r.pl):''} · ¥${fmtN(sub(r))}</div></div></div>`).join('')
     :'<div class="empty" style="padding:32px 16px"><p>当前范围暂无可分享的记录</p></div>';
@@ -991,6 +1014,7 @@ $('#sh-c').onclick=()=>closeOv('#ov-sh');
 $('#sh-scope').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||b.dataset.v===shScope)return;shScope=b.dataset.v;renderSh()};
 $('#sh-all').onclick=()=>{const pool=shPool(),allOn=pool.length>0&&pool.every(r=>shSel.has(r.id));pool.forEach(r=>allOn?shSel.delete(r.id):shSel.add(r.id));renderSh()};
 $('#sh-list').onclick=e=>{const it=e.target.closest('.pick-item');if(!it)return;const id=Number(it.dataset.id);shSel.has(id)?shSel.delete(id):shSel.add(id);renderSh()};
+$('#sh-list').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const it=e.target.closest('.pick-item');if(!it)return;e.preventDefault();it.click()});
 $('#sh-ok').onclick=async()=>{
   const chosen=sortRecs(recs.filter(r=>shSel.has(r.id)));
   if(!chosen.length)return toast('请先选择要分享的记录','info');
@@ -1018,8 +1042,8 @@ function renderIm(){
     const cf=findConflicts(r,recs,null,!comp),hasT=cf.byTime.length>0,hasI=cf.byId.length>0;
     if(hasT||hasI)cfCnt++;
     const cls=hasT?'st-err':hasI?'st-dup':'st-new',txt=hasT?'时间冲突':hasI?'已存在':'新增';
-    const warn=hasT?`<div class="pick-warn">⚠ 与本地 ${esc(fmtRange(cf.byTime[0]))}（${esc(cf.byTime[0].ad||cf.byTime[0].rs)}）时间重叠</div>`:'';
-    return `<div class="pick-item${imSel.has(idx)?' on':''}" data-idx="${idx}">${CHK}
+    const warn=hasT?`<div class="pick-warn"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>与本地 ${esc(fmtRange(cf.byTime[0]))}（${esc(cf.byTime[0].ad||cf.byTime[0].rs)}）时间重叠</span></div>`:'';
+    return `<div class="pick-item${imSel.has(idx)?' on':''}" data-idx="${idx}" role="checkbox" tabindex="0" aria-checked="${imSel.has(idx)}">${CHK}
       <div class="pick-m"><div class="pick-t">${esc(fmtRange(r))} · ${esc(r.ad||r.rs)}</div>
       <div class="pick-s">${esc(r.rs)} · ${esc(r.md)}${r.pl?' '+esc(r.pl):''} · ¥${fmtN(sub(r))}</div>${warn}</div>
       <span class="st-tag ${cls}">${txt}</span></div>`;
@@ -1048,6 +1072,7 @@ $('#im-dup').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||b.dat
 $('#im-comp').onchange=renderIm;
 $('#im-all').onclick=()=>{imSel=imSel.size===imData.length?new Set():new Set(imData.map((_,i)=>i));renderIm()};
 $('#im-list').onclick=e=>{const it=e.target.closest('.pick-item');if(!it)return;const i=Number(it.dataset.idx);imSel.has(i)?imSel.delete(i):imSel.add(i);renderIm()};
+$('#im-list').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const it=e.target.closest('.pick-item');if(!it)return;e.preventDefault();it.click()});
 $('#im-ok').onclick=async()=>{
   const comp=$('#im-comp').checked,picked=imData.filter((_,i)=>imSel.has(i));
   for(let i=0;i<picked.length;i++)for(let j=i+1;j<picked.length;j++)if(isOverlap(picked[i],picked[j]))
