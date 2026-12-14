@@ -269,7 +269,7 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;str
 }
 .gh-first{margin-top:var(--sp-1)}
 .gh-r{font-size:var(--fs-xs);font-weight:600;color:var(--bl);transition:color .2s}
-.grp-note{margin:var(--sp-2) var(--sp-3) 0;font-size:var(--fs-sm);color:var(--t2);line-height:1.6}
+.grp-note{margin:var(--sp-2) var(--sp-3) var(--sp-4);font-size:var(--fs-sm);color:var(--t2);line-height:1.6}
 .ver{font-size:var(--fs-xs);color:var(--t3);text-align:center;margin:var(--sp-6) 0 var(--sp-1);letter-spacing:.3px}
 
 /* ---------- Record List (Inset Grouped) ---------- */
@@ -483,6 +483,7 @@ svg.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;str
   display:flex;align-items:center;justify-content:flex-end;
 }
 .row-hint.err{color:var(--rd);background:var(--rd-s);font-weight:500;justify-content:flex-start}
+.row-hint.im-note{justify-content:flex-start;line-height:1.5}
 .row-chips{
   padding:var(--sp-2) var(--sp-4);min-height:44px;
   display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);
@@ -706,6 +707,13 @@ button.row.busy::before,.btn.busy::before,.dock-btn.busy::before,.tbb.busy::afte
   border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.has-act{pointer-events:auto}
+.toast-act{
+  position:relative;border:0;background:var(--bl-s);color:var(--bl);
+  min-height:32px;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-sm);
+  font-size:var(--fs-sm);font-weight:600;flex:none;margin-left:var(--sp-1);
+}
+.toast-act::after{content:"";position:absolute;inset:-6px -4px}
 .upd-pill{
   position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);
   border:0;background:var(--bl);color:#fff;

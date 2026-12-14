@@ -4,7 +4,7 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v22';
+const APP_VER='v23';
 const DRAFT_KEY='xx_draft';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
@@ -88,13 +88,15 @@ const ICON={
   info:'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>'
 };
 let _tt=0;
-function toast(msg,type='ok',dur=2200){
+function toast(msg,type='ok',dur=2200,action=null){
   const el=$('#toast');clearTimeout(_tt);
-  el.className='toast '+type;el.innerHTML=(ICON[type]||'')+`<span>${esc(msg)}</span>`;
+  el.className='toast '+type+(action?' has-act':'');
+  el.innerHTML=(ICON[type]||'')+`<span>${esc(msg)}</span>`+(action?`<button type="button" class="toast-act">${esc(action.label)}</button>`:'');
+  if(action){const b=el.querySelector('.toast-act');if(b)b.onclick=()=>{hideToast();action.fn()}}
   void el.offsetWidth;el.classList.add('show');
-  if(dur)_tt=setTimeout(()=>el.classList.remove('show'),dur);
+  if(dur)_tt=setTimeout(()=>{el.classList.remove('show','has-act')},dur);
 }
-function hideToast(){clearTimeout(_tt);$('#toast').classList.remove('show')}
+function hideToast(){clearTimeout(_tt);$('#toast').classList.remove('show','has-act')}
 
 /* ---------------- 对话框（替代原生 alert/confirm） ---------------- */
 let dlgQ=Promise.resolve();
@@ -446,15 +448,31 @@ async function saveEdit(){
     toast(isNew?'已保存新记录':'记录已更新');
   }finally{saving=false;$('#ok').disabled=false;$('#ok-btm').disabled=false}
 }
-async function delEdit(){
-  if(!cur)return;
-  if(!await uiConfirm('删除后无法恢复，这条记录的照片也会一并删除。',{title:'删除这条记录？',ok:'删除',danger:true}))return;
-  const id=cur.id;recs=recs.filter(r=>r!==cur);
-  if(!save())return;
-  clearDraft();
-  closeOv('#ov');setTimeout(()=>revokeIn($('#th')),320);render();toast('已删除记录');
+let pendingDel=null;
+async function flushPendingDel(){
+  if(!pendingDel)return;
+  const id=pendingDel.rec.id;
+  clearTimeout(pendingDel.timer);pendingDel=null;
   try{const a=await phAll();await Promise.all(a.filter(p=>p.rid==id).map(p=>phDel(p.id)))}catch(e){}
   refreshPhCounts();
+}
+async function delEdit(){
+  if(!cur)return;
+  if(!await uiConfirm('将删除这条记录及其关联照片（5 秒内可撤销）。',{title:'删除这条记录？',ok:'删除',danger:true}))return;
+  await flushPendingDel();
+  const removed={...cur};
+  recs=recs.filter(r=>r!==cur);
+  if(!save()){recs.push(removed);sortRecs(recs);return}
+  clearDraft();
+  closeOv('#ov');setTimeout(()=>revokeIn($('#th')),320);render();
+  const timer=setTimeout(()=>flushPendingDel(),5000);
+  pendingDel={rec:removed,timer};
+  toast('已删除记录','info',5000,{label:'撤销',fn:()=>{
+    if(!pendingDel||pendingDel.rec.id!==removed.id)return;
+    clearTimeout(pendingDel.timer);pendingDel=null;
+    recs.push(removed);sortRecs(recs);
+    if(save()){render({hl:removed.id});toast('已恢复该条记录')}
+  }});
 }
 $('#add').onclick=()=>edit();
 $('#cx').onclick=()=>reqClose('#ov');
@@ -482,12 +500,18 @@ $('#list').addEventListener('click',e=>{const c=e.target.closest('.c[data-id]');
 $('#list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.c[data-id]')){e.preventDefault();e.target.click()}});
 
 /* ---------------- 设置 ---------------- */
+let cfgSnap='';
+const cfgState=()=>[$('#nm').value.trim(),$('#og').value.trim(),$('#ky').value.trim(),$('#rl').value,$('#jb').value.trim(),$('#asw').checked?'1':'0'].join('\u0001');
+function syncKySub(){$('#ky-sub').textContent=$('#ky').value.trim()?'已填写':'免费定位不准时再填'}
 function syncProf(){$('#jb-row').hidden=$('#rl').value!=='领导班子成员'}
 function cfgOpen(){
   $('#nm').value=cfg.name||'';$('#og').value=cfg.org||DEF_ORG;$('#ky').value=cfg.key||'';
   $('#rl').value=ROLES.includes(cfg.rl)?cfg.rl:'普通员工';$('#jb').value=cfg.jb||'';
   $('#asw').checked=cfg.autoSavePh!==false;
-  syncRl();syncProf();openOv('#ov2');$('#ov2 .sc').scrollTop=0;
+  syncRl();syncProf();syncKySub();
+  $('#cfg-adv').open=Boolean(cfg.key&&cfg.key.trim());
+  cfgSnap=cfgState();
+  openOv('#ov2');$('#ov2 .sc').scrollTop=0;
 }
 function syncActMenu(phMap=phCounts){
   const rs=inMonth(),mm=monNum(),n=rs.length,tot=recs.length;
@@ -507,14 +531,20 @@ $('#bmore').onclick=()=>{
 };
 $('#act-c').onclick=()=>closeOv('#ov-act');
 $('#ov-act').addEventListener('click',e=>{if(e.target===$('#ov-act')||e.target.closest('.as-item:not(:disabled)'))closeOv('#ov-act')});
-ovClose['#ov2']=()=>{pendingExport=null;closeOv('#ov2')};
+ovClose['#ov2']=async()=>{
+  const sh=$('#ov2 .sh');if(sh)sh.style.transform='';
+  if(cfgState()!==cfgSnap&&!await uiConfirm('设置修改尚未保存，确定放弃吗？',{ok:'放弃',danger:true}))return;
+  pendingExport=null;closeOv('#ov2');
+};
 $('#cx2').onclick=()=>reqClose('#ov2');
+$('#ky').addEventListener('input',syncKySub);
 ['#nm','#og'].forEach(s=>$(s).addEventListener('input',syncProf));$('#rl').onchange=syncProf;
 $('#ok2').onclick=()=>{
   const nm=$('#nm').value.trim();
   cfg.name=nm;cfg.org=$('#og').value.trim()||DEF_ORG;cfg.key=$('#ky').value.trim();cfg.rl=$('#rl').value;cfg.jb=$('#jb').value.trim();
   cfg.autoSavePh=$('#asw').checked;
   if(!save())return;
+  cfgSnap=cfgState();
   closeOv('#ov2');render();if(isOpen('#ovp'))pvDraw();
   const next=pendingExport;pendingExport=null;
   if(nm&&next){toast('设置已保存，继续导出…','info',1600);runExport(next);return}

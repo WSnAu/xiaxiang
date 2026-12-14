@@ -8,10 +8,10 @@
 <meta name="description" content="下乡外勤台账与报销助手：行程记录、补贴统计、水印照片、汇总表与申报表一键导出">
 <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest?v=22">
+<link rel="manifest" href="manifest.webmanifest?v=23">
 <link rel="apple-touch-icon" href="icon-180.png?v=4">
 <link rel="icon" type="image/png" href="icon-192.png?v=4">
-<link rel="stylesheet" href="app.css?v=22">
+<link rel="stylesheet" href="app.css?v=23">
 <title>下乡记录</title>
 </head><body>
 
@@ -238,6 +238,7 @@
     <button class="tbb b" id="ok2">保存</button>
   </div>
   <div class="sc">
+    <div class="gh gh-first"><span>个人信息</span></div>
     <div class="grp">
       <div class="row"><label for="nm">姓名 <span class="req">必填</span></label><input id="nm" placeholder="填写姓名" autocomplete="name"></div>
       <div class="row"><label for="og">单位</label><input id="og" placeholder="土地综合整治公司" autocomplete="organization"></div>
@@ -253,16 +254,28 @@
       <div class="row" id="jb-row"><label for="jb">职务</label><input id="jb" placeholder="职务" autocomplete="off"></div>
     </div>
 
+    <div class="gh"><span>拍照与定位</span></div>
     <div class="grp">
-      <div class="row"><label for="ky">高德 Key</label><input id="ky" placeholder="选填" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
       <div class="row"><label for="asw" style="flex:1">拍照存入相册</label><input type="checkbox" class="sw" id="asw"></div>
     </div>
-    <p class="grp-note">开启“拍照存入相册”后，拍照点保存会自动弹出系统菜单，方便另存到手机相册；高德 Key 不填也能免费定位。</p>
+    <p class="grp-note">开启“拍照存入相册”后，拍照点保存会自动弹出系统菜单，方便另存到手机相册。</p>
+    <details class="ed-more" id="cfg-adv">
+      <summary class="ed-more-sum">
+        <span>高级定位设置（选填）</span>
+        <small class="ed-more-sub" id="ky-sub">免费定位不准时再填</small>
+        <svg class="ic ed-more-ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="grp">
+        <div class="row"><label for="ky">高德 Key</label><input id="ky" placeholder="不填也能免费定位" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      </div>
+    </details>
 
+    <div class="gh"><span>本机数据</span></div>
     <div class="grp">
       <button type="button" id="bk" class="row">备份数据</button>
       <button type="button" id="rt" class="row">恢复备份</button>
     </div>
+    <p class="grp-note">备份文件仅包含文字台账与设置，不含现场照片；照片请通过首页“导出与分享 → 导出照片压缩包”另行保存。</p>
     <input type="file" id="fi" accept=".json,application/json" hidden>
     <div class="ver" id="ver"></div>
   </div>
@@ -374,6 +387,7 @@
         </div>
       </div>
       <div class="row"><label for="im-comp" style="flex:1">同行人模式</label><input type="checkbox" class="sw" id="im-comp"></div>
+      <div class="row-hint im-note">开启后将自动设为非车主、交通补贴归零，避免与车主重复报销</div>
     </div>
     <div class="gh"><span>记录</span><button type="button" class="pick-all" id="im-all">全选</button></div>
     <div id="im-list" class="grp"></div>
@@ -389,5 +403,5 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button type="button" class="upd-pill" id="upd" hidden>有新版本 · 点此刷新</button>
 
-<script src="app.js?v=22" defer></script>
+<script src="app.js?v=23" defer></script>
 </body></html>
