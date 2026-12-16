@@ -4,7 +4,7 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v23';
+const APP_VER='v24';
 const DRAFT_KEY='xx_draft';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
@@ -706,15 +706,18 @@ function setPi(b){const i=$('#pi');if(i._u)URL.revokeObjectURL(i._u);i._u=b?URL.
 function dropPh(){ph=null;phSnap='';closeOv('#ov3');setTimeout(()=>setPi(null),320)}
 function pv(p){
   ph={...p};phLoc=null;
+  const isNewCam=!ph.saved&&!ph.alb;
   $('#pty').value=ph.type;syncPty();$('#pt').value=ph.time||'';$('#pa').value=ph.addr||'';
   $('#pd-box').hidden=!ph.saved;$('#gw').hidden=false;$('#wsw').checked=!ph.nowm;$('#wmf').hidden=!!ph.nowm;
+  $('#pasw-box').hidden=!isNewCam;$('#pasw').checked=cfg.autoSavePh!==false;$('#psave-box').hidden=isNewCam;$('#psave').textContent='存入相册';
   phSnap=phState();
   setPi(null);openOv('#ov3');$('#ov3 .sc').scrollTop=0;prev();
 }
 async function prev(){
   const p=ph;if(!p)return;
   p.type=$('#pty').value;p.time=$('#pt').value.slice(0,16)||p.time;p.addr=$('#pa').value.trim();
-  p._wm=null;
+  p._wm=null;p._albumSaved=false;
+  if(ph===p)$('#psave').textContent='存入相册';
   const my=++prevTk;
   try{const b=await wm(p);if(my===prevTk&&ph===p){p._wm=b;setPi(b)}}catch(e){if(my===prevTk&&ph===p)setPi(null)}
 }
@@ -780,7 +783,11 @@ $('#psave').onclick=async()=>{
     if(phLoc)await phLoc.catch(()=>{});
     if(!p._wm)await prev();
     const res=await saveToAlbum(p,false);
-    if(res==='download')toast('已保存带水印照片');
+    if(res==='ok'||res==='download'){
+      p._albumSaved=true;
+      if(ph===p)b.textContent='已存入相册（可再次存入）';
+      if(res==='download')toast('已保存带水印照片');
+    }
   }finally{b.disabled=false}
 };
 $('#po').onclick=async()=>{
@@ -792,15 +799,16 @@ $('#po').onclick=async()=>{
     const wmSnap=p._wm;
     if(p.orig){if(p.nowm){p.blob=p.orig;p.ext=extOf(p.orig)}delete p.orig}
     const wasNew=!p.saved;p.saved=1;
-    const toStore={...p};delete toStore._wm;
+    const toStore={...p};delete toStore._wm;delete toStore._albumSaved;
     try{await phPut(toStore)}catch(e){return uiAlert('照片保存失败：'+(e&&e.message||'存储不可用'))}
     if(wasNew&&!cur)edPhAdded=true;
     writeDraft();
-    const shouldAuto=cfg.autoSavePh!==false&&!p.alb&&wasNew;
+    const shouldAuto=wasNew&&!p.alb&&!p._albumSaved&&$('#pasw').checked;
     dropPh();thumbs();refreshPhCounts();
     if(shouldAuto){
       const res=await saveToAlbum({...toStore,_wm:wmSnap},true);
       if(res==='blocked')toast('已保存，可点开照片“存入相册”','info',2600);
+      else if(res==='cancel')toast('照片已保存，未存入相册','info',2200);
       else toast('照片已保存');
     }else toast('照片已保存');
   }finally{b.disabled=false;b.classList.remove('busy')}
