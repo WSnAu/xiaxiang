@@ -944,7 +944,7 @@ async function exp(){
   const dy={'私车':0,'公车':0,'公共交通':0};
   rs.forEach((r,i)=>{
     const k=3+i,pub=r.md==='公共交通';
-    if(!i){put('A'+k,1,T);put('B'+k,cfg.name,FS)}
+    put('A'+k,i+1,T);if(!i)put('B'+k,cfg.name,FS)
     put('C'+k,`${cn(r.s)}至\n${cn(r.e)}`,T);put('D'+k,r.rs,FS);put('E'+k,r.md,FS);
     put('F'+k,pub?'':r.pl,S);put('G'+k,pub?'':r.md==='公车'?'否':r.pv,S);put('H'+k,r.cp,FS);
     put('I'+k,num(r.tf),T);put('J'+k,num(r.ml),T);
@@ -953,7 +953,7 @@ async function exp(){
     if(MODES.includes(r.md))dy[r.md]+=num(r.dy);
     ws.getRow(k).height=Math.max(2,lines(r.rs,14),lines(r.nt,9),lines(r.cp,12))*18.75;
   });
-  if(n>1){ws.mergeCells(`A3:A${2+n}`);ws.mergeCells(`B3:B${2+n}`)}
+  if(n>1)ws.mergeCells(`B3:B${2+n}`);
   ws.mergeCells(`C${t}:H${t}`);put('C'+t,'小计',T);
   const sm={I:round2(rs.reduce((a,r)=>a+num(r.tf),0)),J:round2(rs.reduce((a,r)=>a+num(r.ml),0)),K:round2(rs.reduce((a,r)=>a+sub(r),0))};
   ['I','J','K'].forEach(c=>put(c+t,{formula:`SUM(${c}3:${c}${t-1})`,result:sm[c]},T));
@@ -1081,7 +1081,8 @@ $('#bd').onclick=()=>runExport(formsOut);
 function sumHTML(rs){
   const n=rs.length,dy={'私车':0,'公车':0,'公共交通':0},td=(v,x='')=>`<td${x?' '+x:''}>${esc(v)}</td>`,sm=f=>round2(rs.reduce((a,r)=>a+f(r),0));
   const b=rs.map((r,i)=>{const pub=r.md==='公共交通';if(MODES.includes(r.md))dy[r.md]+=num(r.dy);
-    return `<tr data-id="${r.id}">${i?'':td(1,`rowspan="${n}" class="f-t"`)}${i?'':td(cfg.name,`rowspan="${n}" class="f-f"`)}${td(`${cn(r.s)}至\n${cn(r.e)}`,'class="f-t"')}${td(r.rs,'class="f-f"')}${td(r.md,'class="f-f"')}${td(pub?'':r.pl,'class="f-s"')}${td(pub?'':r.md==='公车'?'否':r.pv,'class="f-s"')}${td(r.cp,'class="f-f"')}${td(num(r.tf),'class="f-t"')}${td(num(r.ml),'class="f-t"')}${td(sub(r),'class="f-t"')}${td(num(r.dy),'class="f-t"')}${td(r.nt,'class="f-s"')}</tr>`}).join('');
+    const nm=i?'':td(cfg.name,n>1?`rowspan="${n}" class="f-f sum-merge"`:'class="f-f"');
+    return `<tr data-id="${r.id}">${td(i+1,'class="f-t"')}${nm}${td(`${cn(r.s)}至\n${cn(r.e)}`,'class="f-t"')}${td(r.rs,'class="f-f"')}${td(r.md,'class="f-f"')}${td(pub?'':r.pl,'class="f-s"')}${td(pub?'':r.md==='公车'?'否':r.pv,'class="f-s"')}${td(r.cp,'class="f-f"')}${td(num(r.tf),'class="f-t"')}${td(num(r.ml),'class="f-t"')}${td(sub(r),'class="f-t"')}${td(num(r.dy),'class="f-t"')}${td(r.nt,'class="f-s"')}</tr>`}).join('');
   return `<div class="sum-paper" style="width:${Math.round(COLW.reduce((a,c)=>a+c)*7)+48}px"><div style="text-align:center;font:400 32px var(--f-song);padding:12px">${esc(org())}${monNum()}月份下乡汇总表</div>`
     +`<table class="st"><colgroup>${COLW.map(w=>`<col style="width:${Math.round(w*7)}px">`).join('')}</colgroup><tr style="height:100px">${HEAD.map(h=>td(h,'class="f-t"')).join('')}</tr>${b}`
     +`<tr style="height:104px">${td('')}${td('')}${td('小计','colspan="6" class="f-t"')}${td(sm(r=>num(r.tf)),'class="f-t"')}${td(sm(r=>num(r.ml)),'class="f-t"')}${td(sm(sub),'class="f-t"')}${td(`私车：${fmtN(dy['私车'])}天，\n公车：${fmtN(dy['公车'])}天，\n公共交通：${fmtN(dy['公共交通'])}天。`,'class="f-f"')}${td('')}</tr>`
@@ -1140,7 +1141,7 @@ $('#pvb').onclick=()=>closeOv('#ovp');
 $('#pvp').onclick=()=>pvGo(-1);
 $('#pvx').onclick=()=>pvGo(1);
 $('#pv-exp').onclick=guard($('#pv-exp'),()=>runExport(()=>$('#pvk').value==='下乡汇总表'?exp():formsOut()));
-$('#pvc').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const r=recs.find(x=>String(x.id)===tr.dataset.id);if(r){closeOv('#ovp');edit(r)}});
+$('#pvc').addEventListener('click',e=>{if(e.target.closest('td.sum-merge'))return;const tr=e.target.closest('tr[data-id]');if(!tr)return;const r=recs.find(x=>String(x.id)===tr.dataset.id);if(r){closeOv('#ovp');edit(r)}});
 {let p0=null;const c=$('#pvc');
   c.addEventListener('touchstart',e=>{if($('#pvk').value==='下乡汇总表'||pvZoomed||e.touches.length!==1){p0=null;return}p0=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
   c.addEventListener('touchend',e=>{if(!p0)return;const t=e.changedTouches[0],dx=t.clientX-p0[0],dy=t.clientY-p0[1];p0=null;

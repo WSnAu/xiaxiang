@@ -680,8 +680,13 @@ button.row.busy::before,.btn.busy::before,.dock-btn.busy::before,.tbb.busy::afte
   border-right:var(--bdw,1px) solid #000;border-bottom:var(--bdw,1px) solid #000;
   padding:4px;text-align:center;vertical-align:middle;white-space:pre-line;word-break:break-word;
 }
-.st tr[data-id]{cursor:pointer;transition:background .12s}
-.st tr[data-id]:hover{background:#eff6ff}
+.st tr[data-id] td{cursor:pointer;transition:background .12s}
+.st tr[data-id] td.sum-merge{cursor:default;background:#fff}
+.st tr[data-id]:has(td:not(.sum-merge):hover) td:not(.sum-merge),
+.st tr[data-id]:has(td:not(.sum-merge):active) td:not(.sum-merge){background:#eff6ff}
+@supports not selector(:has(*)){
+  .st tr[data-id]:hover td:not(.sum-merge){background:#eff6ff}
+}
 .sum-paper{background:#fff;color:#000;padding:24px;border-radius:6px;box-shadow:0 4px 24px rgba(0,0,0,.10);font-family:var(--f-song)}
 .f-s{font-family:var(--f-song)}
 .f-f{font-family:var(--f-fang)}
