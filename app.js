@@ -4,7 +4,7 @@
    结构：工具 → 数据 → 交互组件（提示/对话框/弹层/分段控件）
         → 主页渲染 → 记录编辑 → 设置 → 照片 → 导出 → 预览 → 分享导入 → 初始化
    ========================================================= */
-const APP_VER='v24';
+const APP_VER='v26';
 const DRAFT_KEY='xx_draft';
 const DEF_ORG='土地综合整治公司';
 const MODES=['公车','私车','公共交通'];
@@ -300,7 +300,84 @@ async function refreshPhCounts(){
 }
 
 /* ---------------- 新增 / 编辑记录 ---------------- */
-let cur=null,curId=0,edSnap='',edPhAdded=false,edHasDraft=false,dyManual=false,saving=false;
+let cur=null,curId=0,edSnap='',edPhAdded=false,edHasDraft=false,dyManual=false,timeMulti=false,saving=false;
+const DRE=/^(\d{4})-(\d{2})-(\d{2})$/;
+function addDays(ds,n){const m=DRE.exec(ds||'');if(!m)return ymd();return ymd(new Date(+m[1],m[2]-1,+m[3]+n))}
+function fmtDatePill(ds,compact){
+  if(!DRE.test(ds||''))return '选择日期';
+  const w=wk(ds+'T00:00');
+  if(!compact)return `${ds} 周${w}`;
+  const sd=$('#t-sd').value,ed=$('#t-ed').value;
+  if(DRE.test(sd)&&DRE.test(ed)&&sd.slice(0,4)!==ed.slice(0,4))return ds.slice(2);
+  return `${ds.slice(5)} 周${w}`;
+}
+function syncTimeUI(){
+  $('#t-mode').querySelectorAll('button[data-m]').forEach(b=>{
+    const on=(b.dataset.m==='multi')===timeMulti;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+  });
+  $('#t-ed-sep').hidden=!timeMulti;$('#t-dp-e').hidden=!timeMulti;
+  $('#t-sd-txt').textContent=fmtDatePill($('#t-sd').value,timeMulti);
+  $('#t-ed-txt').textContent=fmtDatePill($('#t-ed').value,true);
+  const s=$('#s').value,e=$('#e').value;
+  const same=!timeMulti&&TRE.test(s)&&TRE.test(e)&&s.slice(0,10)===e.slice(0,10);
+  const st=same?s.slice(11,16):'',et=same?e.slice(11,16):'';
+  $('#t-pre').querySelectorAll('button.tp-pre').forEach(b=>{
+    const on=same&&st===b.dataset.s&&et===b.dataset.e;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+  });
+}
+function syncTimeFromHidden(){
+  const s=TRE.exec($('#s').value||''),e=TRE.exec($('#e').value||'');
+  const sd=s?`${s[1]}-${s[2]}-${s[3]}`:'',ed=e?`${e[1]}-${e[2]}-${e[3]}`:'';
+  $('#t-sd').value=sd;$('#t-sh').value=s?s[4]:'';$('#t-sm').value=s?s[5]:'';
+  $('#t-ed').value=ed||sd;$('#t-eh').value=e?e[4]:'';$('#t-em').value=e?e[5]:'';
+  timeMulti=Boolean(sd&&ed&&ed!==sd);
+  syncTimeUI();
+}
+function normalizeTimeField(el,max,def=''){
+  const d=el.value.replace(/\D/g,'').slice(0,2);
+  if(d===''){el.value=def;return}
+  el.value=pad(Math.min(max,Number(d)));
+}
+function normalizeTimeInputs(){
+  const sh=$('#t-sh'),sm=$('#t-sm'),eh=$('#t-eh'),em=$('#t-em');
+  normalizeTimeField(sh,23);
+  normalizeTimeField(sm,59,sh.value!==''?'00':'');
+  normalizeTimeField(eh,23);
+  normalizeTimeField(em,59,eh.value!==''?'00':'');
+  syncTimeToHidden(false);
+}
+function syncTimeToHidden(fromUser=true){
+  const sd=$('#t-sd').value;
+  if(!timeMulti&&sd)$('#t-ed').value=sd;
+  const ed=timeMulti?$('#t-ed').value:sd;
+  const sh=$('#t-sh').value.replace(/\D/g,''),sm=$('#t-sm').value.replace(/\D/g,'');
+  const eh=$('#t-eh').value.replace(/\D/g,''),em=$('#t-em').value.replace(/\D/g,'');
+  $('#s').value=DRE.test(sd)&&sh!==''&&sm!==''?`${sd}T${pad(Math.min(23,+sh))}:${pad(Math.min(59,+sm))}`:'';
+  $('#e').value=DRE.test(ed)&&eh!==''&&em!==''?`${ed}T${pad(Math.min(23,+eh))}:${pad(Math.min(59,+em))}`:'';
+  syncTimeUI();
+  syncDur(fromUser);
+}
+function clearTimeErrs(){
+  ['#t-sd','#t-ed','#t-sh','#t-sm','#t-eh','#t-em'].forEach(sel=>{const el=$(sel);if(el)el.removeAttribute('aria-invalid')});
+  ['#t-row-date','#t-row-time'].forEach(sel=>{const r=$(sel);if(r)r.classList.remove('has-err')});
+  $('#dur').classList.remove('err');
+}
+function firstInvalidTimeEl(which){
+  const sd=which==='s',dVal=(sd?$('#t-sd'):(timeMulti?$('#t-ed'):$('#t-sd'))).value;
+  const hEl=$(sd?'#t-sh':'#t-eh'),mEl=$(sd?'#t-sm':'#t-em');
+  if(!DRE.test(dVal))return sd||!timeMulti?'#t-sd':'#t-ed';
+  if(hEl.value.replace(/\D/g,'')==='')return sd?'#t-sh':'#t-eh';
+  if(mEl.value.replace(/\D/g,'')==='')return sd?'#t-sm':'#t-em';
+  return sd?'#t-sh':'#t-eh';
+}
+function parsePasteTime(txt){
+  const s=String(txt||'').trim();
+  const m=/(\d{1,2})\s*[:：.]\s*(\d{1,2})/.exec(s)||/^(\d{2})(\d{2})$/.exec(s)||/^(\d)(\d{2})$/.exec(s);
+  if(!m)return null;
+  return [pad(Math.min(23,+m[1])),pad(Math.min(59,+m[2]))];
+}
 const edState=()=>F.map(k=>$('#'+k).value).join('\u0001');
 const noTfAllowed=(m,pv)=>m==='公车'||(m==='私车'&&pv!=='是');
 function readDraft(){
@@ -324,7 +401,8 @@ function clearFieldErr(sel){
   const row=el.closest('.row');if(row)row.classList.remove('has-err');
 }
 function clearFieldErrs(){
-  ['#s','#e','#rs','#tf','#ml','#dy'].forEach(clearFieldErr);
+  clearTimeErrs();
+  ['#rs','#tf','#ml','#dy'].forEach(clearFieldErr);
   $('#err-rs').hidden=true;$('#err-rs').textContent='';
   $('#err-sub').hidden=true;$('#err-sub').textContent='';
 }
@@ -396,6 +474,7 @@ function edit(r){
   F.forEach(k=>$('#'+k).value=d[k]??'');
   if(!MODES.includes($('#md').value))$('#md').value='公车';
   if($('#pv').value!=='是')$('#pv').value='否';
+  syncTimeFromHidden();
   $('#ed-t').textContent=r?'编辑下乡记录':'新增下乡记录';
   $('#del-box').hidden=!r;
   clearFieldErrs();togg();syncTy();syncLiveSub();syncDur(false);
@@ -422,15 +501,16 @@ async function cancelEdit(){
 ovClose['#ov']=cancelEdit;
 async function saveEdit(){
   if(saving)return;
+  normalizeTimeInputs();
   clearFieldErrs();
   const o={};F.forEach(k=>o[k]=$('#'+k).value.trim());
   o.s=o.s.slice(0,16);o.e=o.e.slice(0,16);
-  if(!TRE.test(o.s)||!TRE.test(o.e))return showFieldErr('#dur',!TRE.test(o.s)?'#s':'#e','请填写完整的开始时间和结束时间');
-  if(o.e<=o.s)return showFieldErr('#dur','#e','结束时间必须晚于开始时间，请调整');
+  if(!TRE.test(o.s)||!TRE.test(o.e))return showFieldErr('#dur',!TRE.test(o.s)?firstInvalidTimeEl('s'):firstInvalidTimeEl('e'),'请填写完整的开始时间和结束时间');
+  if(o.e<=o.s)return showFieldErr('#dur',timeMulti&&$('#t-ed').value<$('#t-sd').value?'#t-ed':'#t-eh','结束时间必须晚于开始时间，请调整');
   if(!o.rs)return showFieldErr('#err-rs','#rs','请填写具体下乡事由');
   for(const k of ['tf','ml','dy'])if(o[k]!==''){const n=Number(o[k]);if(!Number.isFinite(n)||n<0)return showFieldErr('#err-sub','#'+k,'补贴金额和天数需填写不小于 0 的数字');o[k]=String(n)}
   const cf=findConflicts(o,recs,cur?cur.id:null,false);
-  if(cf.byTime.length){const x=cf.byTime[0];return showFieldErr('#dur','#s',`与已有记录时间重叠：${fmtRange(x)}（${x.ad||x.rs}），请调整起止时间`)}
+  if(cf.byTime.length){const x=cf.byTime[0];return showFieldErr('#dur','#t-sh',`与已有记录时间重叠：${fmtRange(x)}（${x.ad||x.rs}），请调整起止时间`)}
   if(o.md==='公共交通')o.pl='';
   if(o.md!=='私车'){o.pv='否';o.cp=''}
   if(o.pv!=='是')o.cp='';
@@ -487,15 +567,99 @@ $('#rs').addEventListener('input',()=>{clearFieldErr('#rs');$('#err-rs').hidden=
 ['#nt','#ot'].forEach(s=>$(s).addEventListener('input',syncMoreSub));
 $('#ov .sc').addEventListener('input',saveDraftDebounced);
 $('#ov .sc').addEventListener('change',saveDraftDebounced);
-$('#s').addEventListener('change',()=>{
-  clearFieldErr('#s');clearFieldErr('#e');
-  const s=$('#s').value,e=$('#e').value;
-  if(TRE.test(s)&&TRE.test(e)&&e.slice(0,10)<s.slice(0,10))$('#e').value=s.slice(0,10)+e.slice(10,16);
-  syncDur(true);
+$('#t-pre').onclick=e=>{
+  const b=e.target.closest('button.tp-pre');if(!b)return;
+  const sd=DRE.test($('#t-sd').value)?$('#t-sd').value:ymd();
+  const [sh,sm]=b.dataset.s.split(':'),[eh,em]=b.dataset.e.split(':');
+  $('#t-sd').value=sd;$('#t-ed').value=sd;timeMulti=false;
+  $('#t-sh').value=sh;$('#t-sm').value=sm;$('#t-eh').value=eh;$('#t-em').value=em;
+  dyManual=false;$('#dy').value=b.dataset.dy;
+  clearTimeErrs();clearFieldErr('#dy');$('#err-sub').hidden=true;
+  syncTimeToHidden(false);syncLiveSub();saveDraftDebounced();
+};
+$('#t-mode').onclick=e=>{
+  const b=e.target.closest('button[data-m]');if(!b)return;
+  const toMulti=b.dataset.m==='multi';if(toMulti===timeMulti)return;
+  const sd=DRE.test($('#t-sd').value)?$('#t-sd').value:ymd();
+  $('#t-sd').value=sd;
+  if(toMulti){if(!DRE.test($('#t-ed').value)||$('#t-ed').value<=sd)$('#t-ed').value=addDays(sd,1)}
+  else $('#t-ed').value=sd;
+  timeMulti=toMulti;clearTimeErrs();syncTimeToHidden(true);saveDraftDebounced();
+};
+['#t-sd','#t-ed'].forEach(sel=>{
+  const el=$(sel);
+  el.addEventListener('click',e=>{if(e.target.showPicker)try{e.target.showPicker()}catch(_){}});
+  const onCh=()=>{
+    clearTimeErrs();
+    if(sel==='#t-sd'){
+      const sd=$('#t-sd').value;
+      if(!timeMulti)$('#t-ed').value=sd;
+      else if(DRE.test(sd)&&DRE.test($('#t-ed').value)&&$('#t-ed').value<sd)$('#t-ed').value=sd;
+    }
+    syncTimeToHidden(true);
+  };
+  el.addEventListener('input',onCh);
+  el.addEventListener('change',onCh);
 });
-$('#s').addEventListener('input',()=>{clearFieldErr('#s');clearFieldErr('#e');syncDur(true)});
-$('#e').addEventListener('input',()=>{clearFieldErr('#s');clearFieldErr('#e');syncDur(true)});
-$('#e').addEventListener('change',()=>{clearFieldErr('#s');clearFieldErr('#e');syncDur(true)});
+function bindTimePair(hSel,mSel){
+  const hEl=$(hSel),mEl=$(mSel);
+  const attachFocus=el=>{
+    let justFocused=false;
+    el.addEventListener('focus',()=>{
+      justFocused=true;
+      setTimeout(()=>{if(document.activeElement===el)try{el.setSelectionRange(0,el.value.length)}catch(_){}},0);
+    });
+    el.addEventListener('mouseup',e=>{if(justFocused){e.preventDefault();justFocused=false}});
+    el.addEventListener('keydown',()=>{justFocused=false});
+    el.addEventListener('blur',()=>{justFocused=false});
+  };
+  const onPaste=e=>{
+    const p=parsePasteTime((e.clipboardData||window.clipboardData)?.getData('text'));
+    if(!p)return;
+    e.preventDefault();
+    hEl.value=p[0];mEl.value=p[1];
+    clearTimeErrs();syncTimeToHidden(true);saveDraftDebounced();
+  };
+  const stepVal=(el,max,delta)=>{
+    const cur=el.value.replace(/\D/g,'');
+    const base=cur===''?(delta>0?-1:0):Number(cur);
+    const mod=max+1;
+    el.value=pad(((base+delta)%mod+mod)%mod);
+    try{el.setSelectionRange(0,el.value.length)}catch(_){}
+    clearTimeErrs();syncTimeToHidden(true);saveDraftDebounced();
+  };
+  attachFocus(hEl);attachFocus(mEl);
+  hEl.addEventListener('paste',onPaste);mEl.addEventListener('paste',onPaste);
+  hEl.addEventListener('input',e=>{
+    const raw=hEl.value,hasCol=/[:：]/.test(raw),d=raw.replace(/\D/g,'').slice(0,2);
+    hEl.value=d;clearTimeErrs();
+    const isDel=/^delete/.test(e.inputType||'');
+    if(hasCol&&d!==''){hEl.value=pad(Math.min(23,+d));syncTimeToHidden(true);mEl.focus();return}
+    if(!isDel&&((d.length===1&&+d>=3)||d.length===2)){hEl.value=pad(Math.min(23,+d));syncTimeToHidden(true);mEl.focus();return}
+    syncTimeToHidden(true);
+  });
+  mEl.addEventListener('input',e=>{
+    const d=mEl.value.replace(/\D/g,'').slice(0,2);
+    mEl.value=d;clearTimeErrs();
+    const isDel=/^delete/.test(e.inputType||'');
+    if(!isDel&&((d.length===1&&+d>=6)||d.length===2))mEl.value=pad(Math.min(59,+d));
+    syncTimeToHidden(true);
+  });
+  hEl.addEventListener('blur',()=>{normalizeTimeField(hEl,23);syncTimeToHidden(true)});
+  mEl.addEventListener('blur',()=>{normalizeTimeField(mEl,59,hEl.value.replace(/\D/g,'')!==''?'00':'');syncTimeToHidden(true)});
+  hEl.addEventListener('keydown',e=>{
+    if(e.key==='ArrowUp'){e.preventDefault();stepVal(hEl,23,1)}
+    else if(e.key==='ArrowDown'){e.preventDefault();stepVal(hEl,23,-1)}
+    else if(e.key==='ArrowRight'&&hEl.selectionStart===hEl.value.length&&hEl.selectionEnd===hEl.value.length){e.preventDefault();mEl.focus()}
+  });
+  mEl.addEventListener('keydown',e=>{
+    if(e.key==='ArrowUp'){e.preventDefault();stepVal(mEl,59,1)}
+    else if(e.key==='ArrowDown'){e.preventDefault();stepVal(mEl,59,-1)}
+    else if((e.key==='Backspace'&&mEl.value==='')||(e.key==='ArrowLeft'&&mEl.selectionStart===0&&mEl.selectionEnd===0)){e.preventDefault();hEl.focus()}
+  });
+}
+bindTimePair('#t-sh','#t-sm');
+bindTimePair('#t-eh','#t-em');
 $('#list').addEventListener('click',e=>{const c=e.target.closest('.c[data-id]');if(!c)return;const r=recs.find(x=>String(x.id)===c.dataset.id);if(r)edit(r)});
 $('#list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.c[data-id]')){e.preventDefault();e.target.click()}});
 
